@@ -40,7 +40,7 @@ Not a goal: running zsh scripts or syntax, zsh names, or matching zsh's behaviou
 1. **pwsh first.** Design each feature from what a pwsh user needs. When pwsh and zsh conventions
    disagree, pwsh wins. Using a zsh idea is fine; copying zsh for its own sake is not.
 2. **Cmdlet-style interface.** Advanced functions with `[CmdletBinding()]`, approved verbs,
-   singular nouns (prefix to be settled in the Hooks spec), pipeline input where it makes sense, `-WhatIf` on
+   plain singular nouns with no product prefix (`Register-ShellHook`, `Get-VcsInfo`), pipeline input where it makes sense, `-WhatIf` on
    commands that change state, typed objects as output (formatting in `.format.ps1xml`), and
    comment-based help on every export.
 3. **No zsh names in core.** Aliases such as `chpwd` or `vcs_info` belong to an experimental

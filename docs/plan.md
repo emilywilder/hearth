@@ -71,5 +71,4 @@ support promise.
 
 ## Open questions
 
-1. Noun prefix for commands (`Register-HearthHook` or `Register-ShellHook`): settle in the
-   Hooks spec.
+None.
