@@ -1,0 +1,16 @@
+#!/usr/bin/env just --justfile
+
+set shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
+set windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+[private]
+default:
+    @just --list
+
+# Run the tests (all, or the given files) in a fresh pwsh.
+test *paths:
+    ./tests/Invoke-Tests.ps1 {{ if paths == "" { "" } else { "-Path " + replace(paths, " ", ",") } }}
+
+# Start a nested pwsh with Hearth from src/ imported and no profile.
+try:
+    pwsh -NoLogo -NoProfile -NoExit -Command "Import-Module ./src/Hearth/Hearth.psd1 -Force"

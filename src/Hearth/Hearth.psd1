@@ -1,0 +1,27 @@
+@{
+    RootModule           = 'Hearth.psm1'
+    ModuleVersion        = '0.0.1'
+    GUID                 = '5ff2e6b3-1380-4b3b-b297-4e5d55128bca'
+    Author               = 'Emily Wilder'
+    Copyright            = '(c) 2026 Emily Wilder. MIT License.'
+    Description          = 'Shell features PowerShell is missing: lifecycle hooks, phased startup, path management, a directory stack, a declarative prompt and VCS info.'
+    PowerShellVersion    = '7.4'
+    CompatiblePSEditions = @('Core')
+
+    # Features are added here as nested modules, one per feature (see docs/plan.md)
+    NestedModules        = @()
+
+    FunctionsToExport    = @()
+    CmdletsToExport      = @()
+    VariablesToExport    = @()
+    AliasesToExport      = @()
+
+    PrivateData          = @{
+        PSData = @{
+            Tags       = @('shell', 'prompt', 'hooks', 'path', 'profile', 'PSEdition_Core', 'Windows', 'Linux', 'MacOS')
+            LicenseUri = ''
+            ProjectUri = ''
+            Prerelease = 'alpha'
+        }
+    }
+}

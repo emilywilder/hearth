@@ -1,0 +1,41 @@
+# Hearth
+
+PowerShell module: shell features pwsh is missing (hooks, startup phases, paths, directory
+stack, prompt, VCS info). pwsh 7.4+, Windows/Linux/macOS. Private until 0.1.
+
+Read `docs/design.md` before any design or code work. It holds the goal and the rules
+(pwsh first, cmdlet-style interface, no zsh names, importing changes nothing, one-way
+dependencies). `docs/plan.md` has the phases and open questions.
+
+## Layout
+
+- `src/Hearth/`: the module. `Hearth.psd1` lists each feature as a nested module.
+- `tests/`: Pester 6.3+. `Invoke-Tests.ps1` runs them in a fresh `pwsh -NoProfile` against
+  `src/`. Tags: `Unit`, `Integration`. One test file per feature.
+- `docs/`: design, plan, and one spec per feature (`docs/specs/<Feature>.md`).
+- `.github/workflows/test.yml`: Pester on Windows, Linux, macOS.
+
+## Commands
+
+- `just test [files]`, `just try` (nested pwsh with Hearth imported from `src/`).
+- Run only the test file of the feature you changed. Run the whole suite before committing
+  larger changes.
+
+## Working rules
+
+- Spec first: write `docs/specs/<Feature>.md` (commands, parameters, output objects, examples)
+  and get it reviewed before writing code.
+- Reference only: the dotfiles branch `feature/portZshPrompt`
+  (`C:\Users\emily\src\dotfiles-feature-portZshPrompt`, modules under
+  `powershell/.local/share/powershell/Modules/Zsh.*`) holds an earlier zsh-compatibility port.
+  Read its header comments for pitfalls with pwsh extension points. Don't copy its interface or
+  aim for zsh behaviour.
+- Write tests after the behaviour is confirmed.
+- Manifest: Author `Emily Wilder`, nothing else personal (no e-mail, no other names).
+- No caching or deferral machinery for speed.
+
+## Commits
+
+- Each commit is one understandable step; the series reads as a narrative.
+- Format: `type(scope): emoji summary`, e.g. `feat(hooks): ✨ register handlers for LocationChanged`.
+- Stage by path or hunk.
