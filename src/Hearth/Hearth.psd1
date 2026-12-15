@@ -9,9 +9,13 @@
     CompatiblePSEditions = @('Core')
 
     # Features are added here as nested modules, one per feature (see docs/plan.md)
-    NestedModules        = @()
+    NestedModules        = @('Hearth.Hooks.psm1')
+    FormatsToProcess     = @('Hearth.format.ps1xml')
 
-    FunctionsToExport    = @()
+    FunctionsToExport    = @(
+        # Hooks
+        'Register-ShellHook', 'Unregister-ShellHook', 'Get-ShellHook', 'Get-ShellEvent', 'Invoke-ShellEvent'
+    )
     CmdletsToExport      = @()
     VariablesToExport    = @()
     AliasesToExport      = @()
