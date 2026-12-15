@@ -1,0 +1,75 @@
+# Hearth: plan
+
+Goal and rules: `design.md`. Each phase ends in a working state with passing tests.
+
+## Settled (2026-12-15)
+
+- Name: Hearth. PowerShell 7.4+. Private until 0.1.
+- New repo, started fresh. `feature/portZshPrompt` stays unmerged as reference material.
+- Dotfiles load the core from a checkout on `PSModulePath` during 0.x, then from PSGallery.
+- Path management is a core feature: ordered, named groups and no duplicates.
+- Personal config uses only core features and plain pwsh, never experimental code.
+- The experimental shims stay out of the core repo. For now they live only on the reference
+  branch, and they get their own repo only if they are revived.
+
+## Phase 0: repo
+
+0.1 Create the repo, private. (Done locally 2026-12-15; GitHub pending.)
+0.2 Scaffold: `src/Hearth/` (one module; each feature a nested module inside it, so it is one
+    PSGallery package), `tests/`, a justfile (test, try in a nested pwsh), a LICENSE, a README, and
+    CI that runs Pester on Windows, Linux and macOS.
+0.3 Commit `design.md` and this plan. Write a `CLAUDE.md` with the layout, commands and rules,
+    and point it to `design.md`.
+0.4 Remove the `.docs/design.md` and `.docs/redesign-plan.md` drafts from the dotfiles. Keep a
+    short note in the dotfiles CLAUDE.md that says where the project lives.
+
+## Phase 1: features, each as spec → review → code → tests
+
+The order goes from fewest dependencies to most, and each feature is useful on its own:
+
+1.1 **Hooks**: events (LocationChanged, BeforePrompt, BeforeCommand, AddingHistory, Exiting),
+    `Register-/Unregister-/Get-` commands, handlers as scriptblocks or command names, output
+    objects that show whether the wiring is still in place.
+1.2 **Startup**: run a phased profile directory; login/interactive tests; opt-in logout script
+    (uses Hooks); shell level.
+1.3 **Paths**: works on any PATH-like variable; named groups in a defined order; duplicates
+    removed by the platform's comparison rules; add/remove/move entries and groups; missing
+    directories reported; `-WhatIf`.
+1.4 **Directory stack**: recorded through the LocationChanged hook, so built-in `cd` and
+    `Set-Location` both work; no duplicates; indexed get/jump; named directories.
+1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;
+    uses named directories for path display and Hooks for BeforePrompt.
+1.6 **VCS info**: a typed repository-state object, formats, git backend.
+
+## Phase 2: 0.1 release
+
+2.1 Formats and types, help, README examples per feature.
+2.2 SemVer 0.x, changelog, PSGallery publishing from CI (unlisted or prerelease at first).
+
+## Phase 3: dotfiles move over (this repo)
+
+3.1 Add the core checkout to `PSModulePath` (`winfiles`/env on Windows, `env.ps1` elsewhere).
+3.2 Replace the `Zsh.*` uses in the config:
+    - `rc.ps1`: `setopt` and `Set-ZshHistory` → `Set-PSReadLineOption`/`Set-PSReadLineKeyHandler`.
+      Stop importing Directories/Print/Commands/Builtins.
+    - `keybindings.ps1`: `bindkey` → `Set-PSReadLineKeyHandler`.
+    - `profile.ps1`: `Get-/Set-ZshPath` → core Paths.
+    - `prompt.ps1`: zstyle + `Enable-ZshPrompt` → core Prompt and VCS info.
+    - `env.ps1`, `profile.ps1`, `login.ps1`: core Startup.
+    - `Emily.PowerShell.Aliases`: `Set-Alias` and functions, no Zsh.Alias.
+3.3 Remove the `Zsh.*` modules and their tests from `main`. Update README, CLAUDE.md and
+    `startup-order.md`. Remove omp.
+
+The dotfiles could switch one feature at a time as each one is ready, instead of all at once
+after phase 2. That gives earlier real-world use. Suggestion: do that, starting with Paths
+and Startup.
+
+## Later, optional: experimental repo
+
+Only if you want the zsh shims back. A separate repo that requires the published core, with no
+support promise.
+
+## Open questions
+
+1. Noun prefix for commands (`Register-HearthHook` or `Register-ShellHook`): settle in the
+   Hooks spec.
