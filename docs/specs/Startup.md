@@ -1,6 +1,6 @@
 # Spec: Startup
 
-Status: draft for review, 2026-12-15.
+Status: approved 2026-12-15.
 
 ## Purpose
 
@@ -8,22 +8,23 @@ pwsh reads one profile file per host and scope, and every kind of shell reads th
 `pwsh -Command`, a script run with `-File`, and an interactive terminal all run the same code.
 Anything slow or interactive (PSReadLine options, prompt, tool inits) has to guard itself, and
 nothing helps a profile tell which kind of shell it is in. Startup splits the profile into
-phases kept in one folder, runs each phase only in the shells it is meant for, isolates a
-failing file, records what ran and how long it took, and offers an opt-in logout script.
+files kept in one folder, runs each file only in the shells it is meant for, isolates a failing
+file, records what ran and how long it took, and offers an opt-in exit script.
 
 ## Phases
 
-A startup folder holds up to four files, all optional:
+A startup folder holds up to four files, all optional. Each is named after the pwsh switch or
+command that selects it:
 
 | File | Runs in | Typical content |
 | --- | --- | --- |
-| `env.ps1` | Every shell, including `-Command` and `-File` | Environment variables, PATH, helpers that scripts need |
-| `login.ps1` | Login shells (below) | Session-wide setup: agents, tool settings for interactive use |
-| `interactive.ps1` | Interactive shells | PSReadLine, prompt, keybindings, completions, aliases, tool inits |
-| `logout.ps1` | At exit of an interactive shell | Cleanup, session log |
+| `All.ps1` | Every shell, including `-Command` and `-File` | Environment variables, PATH, helpers that scripts need |
+| `Login.ps1` | Login shells (below): `-Login`, and interactive shells | Session-wide setup: agents, tool settings for interactive use |
+| `Interactive.ps1` | Interactive shells; not with `-NonInteractive`, `-Command` or `-File` | PSReadLine, prompt, keybindings, completions, aliases, tool inits |
+| `Exit.ps1` | At `exit` of an interactive shell | Cleanup, session log |
 
-Order: `env`, `login`, `interactive`, then `logout` at exit. `login` comes before
-`interactive` so that what it sets up for the session is there when the interactive setup runs.
+Order: `All`, `Login`, `Interactive`, then `Exit` at exit. `Login` comes before `Interactive`
+so that what it sets up for the session is there when the interactive setup runs.
 
 **Shell kinds.**
 
@@ -31,16 +32,34 @@ Order: `env`, `login`, `interactive`, then `logout` at exit. `login` comes befor
   an interactive shell, and not for `-Command`, `-File` or `-NonInteractive`, except with
   `-NoExit`. Hosts that load it (VS Code's extension) count as interactive too.
 - **Login**: the shell is interactive, or pwsh was started with `-Login` in any spelling pwsh
-  accepts. pwsh has no other notion of a login shell: terminals rarely pass `-Login`, and on
-  Windows it does nothing else. Treating every interactive shell as a login shell means
-  `login.ps1` runs where people expect it.
+  accepts. See "Login shells in pwsh" for why.
 
-| Start | Phases |
+| Start | Files |
 | --- | --- |
-| `pwsh` in a terminal, `pwsh -Login`, `pwsh -NoExit -Command` | env, login, interactive; logout at exit |
-| `pwsh -Login -Command`, `-Login -File` | env, login |
-| `pwsh -Command`, `-File`, `-NonInteractive` | env |
+| `pwsh` in a terminal, `pwsh -Login`, `pwsh -NoExit -Command` | All, Login, Interactive; Exit at exit |
+| `pwsh -Login -Command`, `-Login -File` | All, Login |
+| `pwsh -Command`, `-File`, `-NonInteractive` | All |
 | `pwsh -NoProfile` | nothing (pwsh doesn't run the profile) |
+
+### Login shells in pwsh
+
+pwsh has no login files and no way for a profile to ask whether the shell is a login shell.
+It reads the same profile files in every shell. `-Login` (`-l`) must be the first argument;
+on Linux and macOS it makes pwsh run `/etc/profile` and `~/.profile` through `sh -l` before
+starting, so their environment carries over. pwsh started as the login shell (`chsh`) does the
+same. On Windows `-Login` is accepted and does nothing. The only sign left for the profile is
+the command line, and terminals rarely pass `-Login`. Counting every interactive shell as a
+login shell makes `Login.ps1` run where people expect it.
+
+### Compared with zsh (background)
+
+| zsh | Runs in | Startup |
+| --- | --- | --- |
+| `.zshenv` | Every shell | `All.ps1` |
+| `.zprofile` | Login shells, before `.zshrc` | `All.ps1`: on Unix, shells inherit PATH and the environment from the login shell, so setting them there once is enough. On Windows nothing runs first, so they must be set in every shell. |
+| `.zshrc` | Interactive shells | `Interactive.ps1` |
+| `.zlogin` | Login shells, after `.zshrc` | `Login.ps1`, before `Interactive.ps1` |
+| `.zlogout` | Exit of a login shell | `Exit.ps1` |
 
 ## Commands
 
@@ -54,16 +73,16 @@ Called once, from the profile:
 
 ```powershell
 # $HOME/.config/powershell/profile.ps1 (CurrentUserAllHosts)
-Invoke-ShellStartup (Join-Path $PSScriptRoot startup)
+Invoke-ShellStartup (Join-Path $PSScriptRoot Startup)
 ```
 
-- Updates the shell level (below), then runs the phase files for this shell kind, in order.
+- Updates the shell level (below), then runs the files for this shell kind, in order.
 - `-Interactive` and `-Login` override the detection, for hosts it gets wrong and for tests.
 - `-WhatIf` lists the files that would run, and runs nothing.
-- When `logout.ps1` exists and the shell is interactive, registers it as an `Exiting` hook
-  named `Logout` (Hooks), so it shows in `Get-ShellHook`.
-- Running it again (`. $PROFILE`) is safe: the shell level isn't counted twice, the `Logout`
-  hook is replaced in place, and `Get-ShellStartup` shows the latest run.
+- When `Exit.ps1` exists and the shell is interactive, registers it as an `Exiting` hook named
+  `Exit` (Hooks), so it shows in `Get-ShellHook`.
+- Running it again (`. $PROFILE`) is safe: the shell level isn't counted twice, the `Exit` hook
+  is replaced in place, and `Get-ShellStartup` shows the latest run.
 
 ### Get-ShellStartup
 
@@ -75,14 +94,14 @@ Returns one `Hearth.StartupFile` per phase of the last run, in run order:
 
 | Property | |
 | --- | --- |
-| `Phase` | `Env`, `Login`, `Interactive`, `Logout` |
+| `Phase` | `All`, `Login`, `Interactive`, `Exit` |
 | `Path` | Full path |
-| `Status` | `Ran`, `Failed` (stopped by an error), `Missing` (no file), `Skipped` (not this kind of shell), `Registered` (logout, waiting for exit) |
+| `Status` | `Ran`, `Failed` (stopped by an error), `Missing` (no file), `Skipped` (not this kind of shell), `Registered` (Exit, waiting for exit) |
 | `Duration` | TimeSpan; `$null` unless it ran |
 | `Error` | The ErrorRecord that stopped the file, or `$null` |
+| `Interactive`, `Login`, `ShellLevel` | The run's shell kind and level, the same on every record |
 
-Default table view: Phase, Status, Duration, Path. The object also carries the run's
-`Interactive`, `Login` and `ShellLevel`, shown by `Format-List`.
+Default table view: Phase, Status, Duration, Path.
 
 ### Test-InteractiveShell, Test-LoginShell
 
@@ -91,8 +110,8 @@ Test-InteractiveShell
 Test-LoginShell
 ```
 
-Return `[bool]` by the rules above, for code outside the phase files (a module, a function).
-Inside a phase file the answer is already known from which file runs.
+Return `[bool]` by the rules above, for code outside the startup files (a module, a function).
+Inside a startup file the answer is already known from which file runs.
 
 ## Behaviour
 
@@ -101,19 +120,19 @@ Inside a phase file the answer is already known from which file runs.
   aliases a file defines stay in the session. `$PSScriptRoot` and `$PSCommandPath` are the
   file's own, and error positions point into it.
 - **Failures are isolated.** An error that stops a file is written as an error (red, in
-  `$Error`), the file's `Status` becomes `Failed`, and the next phase still runs. Errors that
+  `$Error`), the file's `Status` becomes `Failed`, and the next file still runs. Errors that
   don't stop a file are left alone, as in any script.
 - **Output** from a file goes where a profile's output goes.
 - **Shell level.** `$env:SHLVL` is the nesting depth of shells, read by prompts and tools.
   `Invoke-ShellStartup` adds one to it once per process: a missing, negative or non-numeric
   value counts as 0. The marker that this process has counted lives in the process
   (`AppContext`), so child processes don't inherit it and re-running the profile doesn't count
-  twice. It happens before `env.ps1`, so every phase sees the new value.
-- **Logout runs in the session.** It runs in the closing runspace as an `Exiting` hook, so it
+  twice. It happens before `All.ps1`, so every file sees the new value.
+- **Exit runs in the session.** It runs in the closing runspace as an `Exiting` hook, so it
   sees the session's functions and variables and adds no noticeable time to exit. The Hooks
-  limit applies: modules that aren't loaded can't load at exit, so registering logout loads
+  limit applies: modules that aren't loaded can't load at exit, so registering it loads
   `Microsoft.PowerShell.Management` and `Microsoft.PowerShell.Utility` if they aren't already
-  (they nearly always are in an interactive shell). Logout doesn't run when the terminal or
+  (they nearly always are in an interactive shell). Exit doesn't run when the terminal or
   console window is closed, or on a signal: pwsh gives no reliable hook there.
 - **Timing** uses a Stopwatch per file. Startup adds no caching or deferral.
 
@@ -123,14 +142,14 @@ Inside a phase file the answer is already known from which file runs.
 # What ran, and how long it took
 Get-ShellStartup
 
-# Phase   Status    Duration          Path
-# Env     Ran       00:00:00.0312     ~/.config/powershell/startup/env.ps1
-# Login   Ran       00:00:00.0040     ~/.config/powershell/startup/login.ps1
-# Interactive Ran   00:00:00.4170     ~/.config/powershell/startup/interactive.ps1
-# Logout  Registered                  ~/.config/powershell/startup/logout.ps1
+# Phase       Status     Duration          Path
+# All         Ran        00:00:00.0312     ~/.config/powershell/Startup/All.ps1
+# Login       Ran        00:00:00.0040     ~/.config/powershell/Startup/Login.ps1
+# Interactive Ran        00:00:00.4170     ~/.config/powershell/Startup/Interactive.ps1
+# Exit        Registered                   ~/.config/powershell/Startup/Exit.ps1
 
 # Which files a -Command shell would run
-Invoke-ShellStartup ~/.config/powershell/startup -Interactive $false -WhatIf
+Invoke-ShellStartup ~/.config/powershell/Startup -Interactive $false -WhatIf
 
 # In a module
 if (Test-InteractiveShell) { Set-PSReadLineKeyHandler -Chord Ctrl+g -Function ClearScreen }
@@ -138,31 +157,28 @@ if (Test-InteractiveShell) { Set-PSReadLineKeyHandler -Chord Ctrl+g -Function Cl
 
 ## Not included (for now)
 
-- `<phase>.d/` folders read in name order. A phase file can dot-source its own pieces in the
-  order it wants, which is what the dotfiles do today; the timing then covers the phase file.
+- `<Phase>.d/` folders read in name order. A file can dot-source its own pieces in the order
+  it wants; the timing then covers the whole file.
 - System-wide files (an `/etc` equivalent) and per-host files (`Microsoft.PowerShell_profile.ps1`):
   pwsh already reads those.
-- Logout on a closed window, SIGHUP or SIGTERM.
+- Exit on a closed window, SIGHUP or SIGTERM.
 - Detecting `-Interactive` (`-i`): the console host ignores it and doesn't load PSReadLine.
-- A phase between `env` and `login` for every shell (zsh's `.zprofile`): `env.ps1` covers it.
+- A separate file for every shell after `All` (zsh's `.zprofile`): `All.ps1` covers it.
+- A separate `Update-ShellLevel` command: easy to split off later if wanted.
 
 ## Migration from the dotfiles
 
-`profile.d/` becomes `startup/`: `env.ps1` and `profile.ps1` merge into `env.ps1` (or `env.ps1`
-dot-sources a paths file), `rc.ps1` becomes `interactive.ps1` and keeps sourcing `rc.d/`,
-`login.ps1` drops its logout registration, `Update-ShellLevel` goes. `logout.ps1` is only kept
-if it does something, because its presence turns logout on.
+`profile.d/` becomes `Startup/`: `env.ps1` and `profile.ps1` merge into `All.ps1` (or
+`All.ps1` dot-sources a paths file), `login.ps1` becomes `Login.ps1` without its logout
+registration, `rc.ps1` becomes `Interactive.ps1` and keeps sourcing `rc.d/`, and
+`Update-ShellLevel` goes. `logout.ps1` becomes `Exit.ps1` only if it does something, because
+its presence turns Exit on.
 
-## Decisions to make
+## Decisions (2026-12-15)
 
-1. **Phase names:** `env`, `login`, `interactive`, `logout`. `interactive` instead of `rc`,
-   because it says when it runs.
-2. **Order:** `login` before `interactive` (zsh reads `.zlogin` last).
-3. **No phase for every shell after `env`**: the old `profile.ps1` folds into `env.ps1`.
-4. **Logout is on when `logout.ps1` exists** (interactive shells only), run in the session. The
-   old module needed a call from the login file because it ran logout in a fresh runspace,
-   which made every exit slower.
-5. **Shell level is part of `Invoke-ShellStartup`**, with no separate command. Alternative: an
-   `Update-ShellLevel` command for profiles that don't use Startup.
-6. **Login = interactive or `-Login`**, as now. Alternative: `-Login` only, which leaves
-   `login.ps1` unused in most terminals.
+1. File and phase names follow pwsh's switches: `All`, `Login`, `Interactive`, `Exit`.
+2. `Login` runs before `Interactive`.
+3. No separate file for every shell after `All`: the old `profile.ps1` folds into `All.ps1`.
+4. Exit is on when `Exit.ps1` exists (interactive shells only), and runs in the session.
+5. The shell level is part of `Invoke-ShellStartup`, with no separate command for now.
+6. A login shell is one that is interactive or was started with `-Login`.
