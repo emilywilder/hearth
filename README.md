@@ -1,5 +1,7 @@
 # Hearth
 
+[![test](https://github.com/emilywilder/hearth/actions/workflows/test.yml/badge.svg)](https://github.com/emilywilder/hearth/actions/workflows/test.yml)
+
 Shell features PowerShell is missing, written for PowerShell 7.4+ on Windows, Linux and macOS.
 
 > Status: early development (0.0.x). Nothing is usable yet.
