@@ -32,9 +32,10 @@ The order goes from fewest dependencies to most, and each feature is useful on i
     objects that show whether the wiring is still in place.
 1.2 **Startup** (done 2026-12-15): a startup folder with `All.ps1`, `Login.ps1`,
     `Interactive.ps1` and `Exit.ps1` (uses Hooks); interactive/login tests; shell level.
-1.3 **Paths**: works on any PATH-like variable; named groups in a defined order; duplicates
-    removed by the platform's comparison rules; add/remove/move entries and groups; missing
-    directories reported; `-WhatIf`.
+1.3 **Paths** (done 2026-12-15): works on any PATH-like variable; named groups in a defined
+    order, with built-in `Added` (changes by other tools, with a warning) and `Default`;
+    duplicates removed by the platform's comparison rules; add/remove/move entries and groups;
+    missing directories reported; `-WhatIf`.
 1.4 **Directory stack**: recorded through the LocationChanged hook, so built-in `cd` and
     `Set-Location` both work; no duplicates; indexed get/jump; named directories.
 1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;

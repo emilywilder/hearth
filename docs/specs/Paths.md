@@ -86,7 +86,8 @@ are taken as they are.
 ## Commands
 
 All commands take `-Variable <string>` (default `PATH`). The ones that change something take
-`-WhatIf` and `-Confirm`, and `-PassThru` to return the changed entries.
+`-WhatIf` and `-Confirm`; the ones that add, move or set entries take `-PassThru` to return
+those entries.
 
 ### Get-PathEntry
 
@@ -142,8 +143,9 @@ Remove-PathGroup [-Name] <string[]> [-Variable <string>]
 
 - **Get** returns `Hearth.PathGroup` objects in order: `Variable`, `Name`, `Index`, `Path`
   (the entries, `string[]`). Default table view: Index, Name, Count, Path.
-- **Set** makes a group or replaces its entries with exactly `-Path`. It is the command for a
-  startup file: running it again gives the same result. It doesn't warn about missing
+- **Set** makes a group or replaces its entries with exactly `-Path`; without `-Path` the
+  entries stay, so `Set-PathGroup Dev -Before User` only places the group. It is the command
+  for a startup file: running it again gives the same result. It doesn't warn about missing
   directories: a startup file often lists one that appears later (`~/.cargo/bin` before rustup
   is installed). A new group goes before `Default` unless `-Before` or `-After` places it; an
   existing group keeps its place unless they are given. `Set-PathGroup Default` is allowed and
