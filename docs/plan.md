@@ -27,7 +27,7 @@ Goal and rules: `design.md`. Each phase ends in a working state with passing tes
 
 The order goes from fewest dependencies to most, and each feature is useful on its own:
 
-1.1 **Hooks**: events (LocationChanged, BeforePrompt, BeforeCommand, AddingHistory, Exiting),
+1.1 **Hooks** (done 2026-12-15): events (LocationChanged, BeforePrompt, BeforeCommand, AddingHistory, Exiting),
     `Register-/Unregister-/Get-` commands, handlers as scriptblocks or command names, output
     objects that show whether the wiring is still in place.
 1.2 **Startup**: run a phased profile directory; login/interactive tests; opt-in logout script
