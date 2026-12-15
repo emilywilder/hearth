@@ -30,15 +30,15 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 1.1 **Hooks** (done 2026-12-15): events (LocationChanged, Prompting, CommandStarting, HistoryAdding, Exiting),
     `Register-/Unregister-/Get-` commands, handlers as scriptblocks or command names, output
     objects that show whether the wiring is still in place.
-1.2 **Startup**: run a phased profile directory; login/interactive tests; opt-in logout script
-    (uses Hooks); shell level.
+1.2 **Startup** (done 2026-12-15): a startup folder with `All.ps1`, `Login.ps1`,
+    `Interactive.ps1` and `Exit.ps1` (uses Hooks); interactive/login tests; shell level.
 1.3 **Paths**: works on any PATH-like variable; named groups in a defined order; duplicates
     removed by the platform's comparison rules; add/remove/move entries and groups; missing
     directories reported; `-WhatIf`.
 1.4 **Directory stack**: recorded through the LocationChanged hook, so built-in `cd` and
     `Set-Location` both work; no duplicates; indexed get/jump; named directories.
 1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;
-    uses named directories for path display and Hooks for BeforePrompt.
+    uses named directories for path display and Hooks for Prompting.
 1.6 **VCS info**: a typed repository-state object, formats, git backend.
 
 ## Phase 2: 0.1 release

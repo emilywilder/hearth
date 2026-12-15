@@ -8,7 +8,8 @@ Planned features:
 
 - **Hooks**: several handlers each for directory changes, before the prompt, before a command
   runs, adding to history, and shell exit
-- **Startup**: a profile split into phases, read from a directory, with an opt-in logout script
+- **Startup**: a startup folder whose files run only in the shells they are for (every shell,
+  login, interactive, at exit), with what ran and how long it took
 - **Paths**: PATH and other PATH-like variables as ordered, named groups, without duplicates
 - **Directory stack**: records every directory change, with indexed access and named directories
 - **Prompt**: a declarative, scriptable prompt with a right prompt and exit status

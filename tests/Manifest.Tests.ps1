@@ -33,17 +33,19 @@ Describe 'Hearth manifest' -Tag Unit {
         $locationAction = $ExecutionContext.InvokeCommand.LocationChangedAction
         $readLine = (Get-Item Function:PSConsoleHostReadLine -ErrorAction Ignore).ScriptBlock
         $subscribers = @(Get-EventSubscriber).Count
+        $shellLevel = $env:SHLVL
         Import-Module $script:ManifestPath -Force
         try {
             $after = @(Get-ChildItem Function:, Alias:, Variable: | ForEach-Object { "$($_.PSDrive):$($_.Name)" })
             $added = $after | Where-Object {
                 $_ -notin $before -and $_ -notin $exports -and
-                $_ -notmatch '^Variable:(_|\?|\^|\$|args|input|PSItem|this|LASTEXITCODE|before|after|exports|locationAction|readLine|subscribers)$'
+                $_ -notmatch '^Variable:(_|\?|\^|\$|args|input|PSItem|this|LASTEXITCODE|before|after|exports|locationAction|readLine|subscribers|shellLevel)$'
             }
             $added | Should -BeNullOrEmpty
             [object]::ReferenceEquals($ExecutionContext.InvokeCommand.LocationChangedAction, $locationAction) | Should -BeTrue
             [object]::ReferenceEquals((Get-Item Function:PSConsoleHostReadLine -ErrorAction Ignore).ScriptBlock, $readLine) | Should -BeTrue
             @(Get-EventSubscriber).Count | Should -Be $subscribers
+            $env:SHLVL | Should -Be $shellLevel
         } finally {
             Remove-Module Hearth -Force -ErrorAction Ignore
         }
