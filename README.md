@@ -165,6 +165,7 @@ Commands: `Get-Repository`. Spec: [docs/specs/Repository.md](docs/specs/Reposito
 ```powershell
 just test          # all tests, in a fresh pwsh
 just test tests/Manifest.Tests.ps1
+just lint          # PSScriptAnalyzer: fails on warnings and errors, shows information
 just try           # nested pwsh with Hearth imported from src/
 just package       # build the package into out/Hearth
 ```

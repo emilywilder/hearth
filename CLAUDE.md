@@ -14,6 +14,8 @@ dependencies). `docs/plan.md` has the phases and open questions.
   `src/`. Tags: `Unit`, `Integration`. One test file per feature.
 - `docs/`: design, plan, and one spec per feature (`docs/specs/<Feature>.md`).
 - `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
+- `build/Invoke-Lint.ps1`: PSScriptAnalyzer 1.25+ over `src`, `tests`, `build`, with
+  `PSScriptAnalyzerSettings.psd1`. Not in CI yet.
 - `.github/workflows/test.yml`: Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
   runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `release`;
   the API key comes from 1Password: the environment's variable `PSGALLERY_API_KEY_REF` holds its
@@ -24,7 +26,10 @@ dependencies). `docs/plan.md` has the phases and open questions.
 
 ## Commands
 
-- `just test [files]`, `just try` (nested pwsh with Hearth imported from `src/`), `just package`.
+- `just test [files]`, `just lint [files]`, `just try` (nested pwsh with Hearth imported from
+  `src/`), `just package`.
+- `just lint` must report no warnings or errors before a commit. A finding that is intended gets
+  a `SuppressMessageAttribute` with a `Justification` on that function, not a rule turned off.
 - Release: set `ModuleVersion`/`Prerelease` in the manifest, update `CHANGELOG.md`, commit
   `chore(release): 🔖 <version>`, tag `v<version>` (must match the manifest), push both.
 - Run only the test file of the feature you changed. Run the whole suite before committing
