@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+  workflow_dispatch:   # run by hand: gh workflow run test.yml -R emilywilder/hearth [--ref <branch>]
 
 permissions:
   contents: read
