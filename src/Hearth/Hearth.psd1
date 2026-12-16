@@ -9,7 +9,7 @@
     CompatiblePSEditions = @('Core')
 
     # Features are added here as nested modules, one per feature (see docs/plan.md)
-    NestedModules        = @('Hearth.Hooks.psm1', 'Hearth.Startup.psm1', 'Hearth.Paths.psm1', 'Hearth.Directories.psm1')
+    NestedModules        = @('Hearth.Hooks.psm1', 'Hearth.Startup.psm1', 'Hearth.Paths.psm1', 'Hearth.Directories.psm1', 'Hearth.Prompt.psm1')
     FormatsToProcess     = @('Hearth.format.ps1xml')
 
     FunctionsToExport    = @(
@@ -22,6 +22,8 @@
         'Get-PathGroup', 'Set-PathGroup', 'Move-PathGroup', 'Remove-PathGroup'
         # Directories
         'Get-NamedDirectory', 'Set-NamedDirectory', 'Remove-NamedDirectory', 'ConvertTo-ShortPath'
+        # Prompt
+        'Enable-Prompt', 'Disable-Prompt', 'Get-Prompt', 'Get-PromptContext', 'Format-PromptText'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

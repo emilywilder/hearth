@@ -223,6 +223,8 @@ Format-PromptText [-Text] <string> [-Foreground <string>] [-Background <string>]
   - When the right block throws, there is no right prompt.
   - Either way the error is reported once as a warning, not at every prompt, and kept in
     `Get-Prompt`'s `LastError`. Enabling again with a new block reports again.
+  - Blocks run with `$ErrorActionPreference` set to `Stop`, so an error a block writes counts as
+    a failure too. Use `-ErrorAction Ignore` for errors a block expects.
 - **The right prompt:**
   - **Default line.** It goes on the first line by default. With a prompt of two or more lines,
     that line is above the input, so PSReadLine never redraws it: typing and inline suggestions

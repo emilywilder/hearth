@@ -39,7 +39,7 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 1.4 **Named directories** (done 2026-12-15): short names for directories that are also drives (`cd src:\x`), and
     the short form of a path (`~`, `name:`) used by the prompt and the directory stack.
     Spec: `specs/DirectoryStack.md`.
-1.5 **Prompt**: the prompt as scriptblocks with a context object and a style helper
+1.5 **Prompt** (done 2026-12-15): the prompt as scriptblocks with a context object and a style helper
     (`Format-PromptText`), enable/disable, right prompt; a status object for the last line, built
     at Prompting (changes Hooks' Prompting argument); uses named directories for path display.
     Spec: `specs/Prompt.md`.
