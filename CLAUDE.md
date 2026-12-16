@@ -27,7 +27,8 @@ dependencies). `docs/plan.md` has the phases and open questions.
 
 ## Commands
 
-- `just test [files]`, `just lint [files]`, `just try` (nested pwsh with Hearth imported from
+- `just test [files]`, `just lint [files]`, `just lint-workflows` (actionlint and zizmor on
+  `.github/`, via uv; run it before committing a workflow change), `just try` (nested pwsh with Hearth imported from
   `src/`), `just package`.
 - `just lint` must report no warnings or errors before a commit. A finding that is intended gets
   a `SuppressMessageAttribute` with a `Justification` on that function, not a rule turned off.

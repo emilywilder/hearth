@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new version is proposed only after a week, so a release that turns out to be compromised
+    # or broken is usually pulled before it gets here.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build(deps)
     groups:

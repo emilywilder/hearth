@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   test:
-    uses: ./.github/workflows/test.yml
+    # zizmor suggests the newer `$/` form; actionlint 1.7 rejects it, so `./` stays for now.
+    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
 
   publish:
     needs: test
@@ -84,6 +85,10 @@ jobs:
       - name: Load the API key from 1Password
         id: op
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          # The op CLI it installs. Without this it takes the newest. Dependabot doesn't see it:
+          # update by hand (current version: app-updates.agilebits.com/product_history/CLI2).
+          version: 2.43.0
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           PSGALLERY_API_KEY: ${{ vars.PSGALLERY_API_KEY_REF }}   # an op:// reference
