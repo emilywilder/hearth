@@ -15,7 +15,8 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `docs/`: design, plan, and one spec per feature (`docs/specs/<Feature>.md`).
 - `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
 - `.github/workflows/test.yml`: Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
-  runs the tests, then publishes to PSGallery (environment `release`, secret `PSGALLERY_API_KEY`).
+  runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `release`,
+  secret `PSGALLERY_API_KEY`).
 
 ## Commands
 

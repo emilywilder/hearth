@@ -18,6 +18,12 @@ jobs:
       - name: Install Pester
         shell: pwsh
         run: Install-PSResource Pester -Version '[6.3.0,)' -Scope CurrentUser -TrustRepository
+      - name: Get PSResourceGet 1.1+ (Build.Tests packs a .nupkg)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command Compress-PSResource -ErrorAction Ignore)) {
+              Install-PSResource Microsoft.PowerShell.PSResourceGet -Version '[1.1.0,)' -Scope CurrentUser -TrustRepository
+          }
       - name: Run tests
         shell: pwsh
         run: ./tests/Invoke-Tests.ps1 -Output Normal -CI
