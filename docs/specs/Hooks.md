@@ -18,13 +18,25 @@ Names follow .NET convention: `-ing` before the moment, `-ed` after it.
 | Event | When | Handler gets (`$_` and the first argument) | Handler returns |
 | --- | --- | --- | --- |
 | `LocationChanged` | After the current location changes, by any command (`cd`, `Set-Location`, `Push-/Pop-Location`, in a function too), not when the path stays the same | `OldPath`, `NewPath` (PathInfo) | Ignored |
-| `Prompting` | Before the prompt is drawn | `Succeeded` (`$?` of the last command), `ExitCode` (`$LASTEXITCODE`), `History` (the last HistoryInfo, with start and end time, or `$null`) | Ignored |
+| `Prompting` | Before the prompt is drawn | `Status`: the status of the last command line, a `Hearth.CommandStatus` (below) | Ignored |
 | `CommandStarting` | After a line is accepted, before it runs; not for empty lines | `Line` | Ignored |
 | `HistoryAdding` | Before a line goes into history | `Line` | `[AddToHistoryOption]` or `[bool]` (see below) |
 | `Exiting` | When the shell exits (also at the end of `-Command`/`-File`) | Nothing | Ignored |
 
 Each event's argument is an object with a type name (`Hearth.LocationChangedEventArgs`, …), so
 handlers can use `$_.NewPath` or `param($e)`.
+
+### The status of the last line
+
+`Prompting` works out whether the last command line failed, from `$?` (passed in), whether a
+program ran on that line (a new value in `$LASTEXITCODE`), the records it added to `$Error`, and
+the history entry. The result is a `Hearth.CommandStatus`: `Succeeded`, `Code`, `Text`,
+`ExitCode`, `StatementSucceeded`, `Errors`, `Line`, `StartTime`, `EndTime`, `Duration` and
+`IsNew`. `specs/Prompt.md` defines them, with examples.
+
+- It is built once per history entry. A redraw or an empty Enter keeps it, with `IsNew` false.
+- Programs that hooks run don't count, as `$LASTEXITCODE` is restored after them.
+- Hearth's prompt uses the same object, so hooks and the prompt agree.
 
 ## Commands
 
@@ -159,12 +171,10 @@ that another tool has replaced since is left alone, because that tool may chain 
 # Window title follows the location
 Register-ShellHook LocationChanged { $Host.UI.RawUI.WindowTitle = $_.NewPath } -Name Title
 
-# Time every command
+# Time every command, once
 Register-ShellHook Prompting -Name Timer {
-    if ($_.History) {
-        $took = $_.History.EndExecutionTime - $_.History.StartExecutionTime
-        if ($took.TotalSeconds -gt 5) { Write-Host "took $took" -ForegroundColor DarkGray }
-    }
+    $s = $_.Status
+    if ($s.IsNew -and $s.Duration.TotalSeconds -gt 5) { Write-Host "took $($s.Duration)" -ForegroundColor DarkGray }
 }
 
 # Keep lines that start with a space out of history entirely
@@ -183,7 +193,7 @@ Unregister-ShellHook Timer
 
 - Priorities or ordering beyond registration order.
 - A periodic or timer event (`Register-ObjectEvent` on a Timer already covers this).
-- An event after a command ends: `Prompting` with `History` covers that.
+- An event after a command ends: `Prompting` with `Status` covers that.
 - The line as history stores it vs as it runs (zsh's extra preexec arguments).
 
 ## Decisions (2026-12-15)
