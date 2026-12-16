@@ -43,7 +43,7 @@ The order goes from fewest dependencies to most, and each feature is useful on i
     (`Format-PromptText`), enable/disable, right prompt; a status object for the last line, built
     at Prompting (changes Hooks' Prompting argument); uses named directories for path display.
     Spec: `specs/Prompt.md`.
-1.6 **Directory stack**: recorded at each prompt through the Prompting event, so built-in `cd`
+1.6 **Directory stack** (done 2026-12-15): recorded at each prompt through the Prompting event, so built-in `cd`
     and `Set-Location` both work; no duplicates; indexed get/jump. After Prompt, which makes
     Prompting fire. Spec: `specs/DirectoryStack.md`.
 1.7 **VCS info**: a typed repository-state object, formats, git backend.

@@ -197,6 +197,242 @@ Describe 'Hearth named directories' -Tag Unit {
     }
 }
 
+Describe 'Hearth directory stack' -Tag Unit {
+    BeforeAll {
+        # a prompt: the stack records at Prompting
+        function Step { Invoke-ShellEvent Prompting }
+        function Get-StackPath { @(Get-DirectoryStack).Path }
+    }
+
+    BeforeEach {
+        Import-Module $script:Manifest -Force
+        $start = Get-Location
+        $a = Get-TestDir a
+        $b = Get-TestDir b
+        $c = Get-TestDir c
+        Set-Location $a
+    }
+
+    AfterEach {
+        Set-Location $start
+        Remove-Module Hearth -Force -ErrorAction Ignore
+        Remove-PSDrive hearthtest -Scope Global -Force -ErrorAction Ignore
+    }
+
+    Context 'Recording' {
+        It 'records nothing until enabled' {
+            Get-ShellHook -Event Prompting | Should -BeNullOrEmpty
+            Set-Location $b; Step
+            Get-StackPath | Should -Be @($b)
+        }
+
+        It 'registers a Prompting hook and records the current location' {
+            Enable-DirectoryStack 3>$null
+            (Get-ShellHook DirectoryStack).Event | Should -Be Prompting
+            Set-Location $b
+            Get-StackPath | Should -Be @($b, $a)
+        }
+
+        It 'keeps each directory once, most recent first' {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+            Set-Location $c; Step
+            Set-Location $a; Step
+            Get-StackPath | Should -Be @($a, $c, $b)
+            (Get-DirectoryStack).Index | Should -Be @(0, 1, 2)
+        }
+
+        It 'records only the directory a prompt was shown in' {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Set-Location $c; Step
+            Get-StackPath | Should -Be @($c, $a)
+        }
+
+        It 'treats a trailing separator and a named drive as the same directory' {
+            Enable-DirectoryStack 3>$null
+            Set-NamedDirectory hearthtest $b
+            Set-Location "$b$script:Sep"; Step
+            Set-Location hearthtest:\; Step
+            Set-Location $a; Step
+            Get-StackPath | Should -Be @($a, $b)
+            (Get-DirectoryStack 1).ShortPath | Should -Be "hearthtest:$script:Sep"
+        }
+
+        It 'ignores case and / on Windows' -Skip:(-not $IsWindows) {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+            Set-Location ($a.ToUpperInvariant().Replace('\', '/')); Step
+            @(Get-DirectoryStack).Count | Should -Be 2
+        }
+
+        It 'keeps at most -Size entries, and running Enable again changes the size' {
+            Enable-DirectoryStack -Size 2 3>$null
+            Set-Location $b; Step
+            Set-Location $c; Step
+            Get-StackPath | Should -Be @($c, $b)
+            Enable-DirectoryStack -Size 1 3>$null
+            Get-StackPath | Should -Be @($c)
+            (Get-ShellHook DirectoryStack).Count | Should -Be 1
+        }
+
+        It 'records only file system locations' {
+            Enable-DirectoryStack 3>$null
+            Set-Location Function:\; Step
+            Set-Location $b; Step
+            Get-StackPath | Should -Be @($b, $a)
+        }
+
+        It 'drops directories that no longer exist' {
+            Enable-DirectoryStack 3>$null
+            Set-Location $c; Step
+            Set-Location $b; Step
+            Remove-Item $c
+            Get-StackPath | Should -Be @($b, $a)
+        }
+
+        It 'stops recording when disabled and keeps the entries' {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+            Disable-DirectoryStack
+            Get-ShellHook DirectoryStack -ErrorAction Ignore | Should -BeNullOrEmpty
+            Set-Location $c; Step
+            Set-Location $a; Step
+            Get-StackPath | Should -Be @($a, $b)
+        }
+
+        It 'unregisters the hook on Remove-Module without errors' {
+            Enable-DirectoryStack 3>$null
+            $errors = $Error.Count
+            Remove-Module Hearth
+            $Error.Count | Should -Be $errors
+        }
+    }
+
+    Context 'The prompt check' {
+        BeforeEach { $savedPrompt = (Get-Item Function:\prompt -ErrorAction Ignore).ScriptBlock }
+        AfterEach { if ($savedPrompt) { Set-Item Function:\global:prompt -Value $savedPrompt } }
+
+        It 'warns when the prompt function does not run Prompting' {
+            Set-Item Function:\global:prompt -Value { 'x> ' }
+            Enable-DirectoryStack -WarningVariable warnings 3>$null
+            $warnings | Should -HaveCount 1
+            "$warnings" | Should -BeLike '*Invoke-ShellEvent Prompting*'
+        }
+
+        It 'does not warn with <Name>' -ForEach @(
+            @{ Name = 'the Hearth prompt'; Setup = { Enable-Prompt } }
+            @{ Name = 'a prompt that calls Invoke-ShellEvent'; Setup = { Set-Item Function:\global:prompt -Value { Invoke-ShellEvent Prompting; 'x> ' } } }
+            @{ Name = 'Prompting already run'; Setup = { Set-Item Function:\global:prompt -Value { 'x> ' }; Invoke-ShellEvent Prompting } }
+        ) {
+            & $Setup
+            Enable-DirectoryStack -WarningVariable warnings 3>$null
+            $warnings | Should -BeNullOrEmpty
+            Disable-Prompt
+        }
+    }
+
+    Context 'Get-DirectoryStack' {
+        BeforeEach {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+            Set-Location $c; Step
+        }
+
+        It 'returns entries with Index, Path and ShortPath' {
+            $entry = Get-DirectoryStack 1
+            $entry.PSTypeNames[0] | Should -Be 'Hearth.DirectoryStackEntry'
+            $entry.Index | Should -Be 1
+            $entry.Path | Should -Be $b
+            $entry.ShortPath | Should -Be (ConvertTo-ShortPath $b)
+        }
+
+        It 'shows Index and the short path, headed Path' {
+            Set-NamedDirectory hearthtest $TestDrive
+            $text = Get-DirectoryStack | Out-String
+            $text | Should -Match '(?m)^Index Path'
+            $text | Should -Match ([regex]::Escape("hearthtest:$($script:Sep)b"))
+        }
+
+        It 'writes an error for an index past the end and returns the others' {
+            $entries = Get-DirectoryStack 2, 5, 0 -ErrorVariable errors -ErrorAction SilentlyContinue
+            $entries.Path | Should -Be @($a, $c)
+            $errors | Should -HaveCount 1
+            $errors[0].FullyQualifiedErrorId | Should -BeLike 'DirectoryStackIndexNotFound*'
+        }
+
+        It 'pipes Path to Set-Location' {
+            Get-DirectoryStack | Where-Object Path -like '*b' | Set-Location
+            (Get-Location).ProviderPath | Should -Be $b
+        }
+    }
+
+    Context 'Switch-Location' {
+        BeforeEach {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+            Set-Location $c; Step
+        }
+
+        It 'goes back and forth with the default index' {
+            Switch-Location; Step
+            (Get-Location).ProviderPath | Should -Be $b
+            Switch-Location; Step
+            (Get-Location).ProviderPath | Should -Be $c
+        }
+
+        It 'goes to an entry and puts it on top at the next prompt' {
+            Switch-Location 2; Step
+            (Get-Location).ProviderPath | Should -Be $a
+            Get-StackPath | Should -Be @($a, $c, $b)
+        }
+
+        It 'stays with 0' {
+            Switch-Location 0
+            (Get-Location).ProviderPath | Should -Be $c
+        }
+
+        It 'writes an error for an index past the end' {
+            Switch-Location 3 -ErrorVariable errors -ErrorAction SilentlyContinue
+            $errors[0].FullyQualifiedErrorId | Should -BeLike 'DirectoryStackIndexNotFound*'
+            (Get-Location).ProviderPath | Should -Be $c
+        }
+
+        It 'takes Index from the pipeline' {
+            Get-DirectoryStack 2 | Switch-Location
+            (Get-Location).ProviderPath | Should -Be $a
+        }
+
+        It 'runs LocationChanged hooks' {
+            Register-ShellHook LocationChanged -Name Seen { $global:SeenLocation = "$($_.NewPath)" }
+            try {
+                Switch-Location
+                $global:SeenLocation | Should -Be $b
+            } finally {
+                Remove-Variable SeenLocation -Scope Global -ErrorAction Ignore
+            }
+        }
+    }
+
+    Context 'Clear-DirectoryStack' {
+        BeforeEach {
+            Enable-DirectoryStack 3>$null
+            Set-Location $b; Step
+        }
+
+        It 'keeps only the current location' {
+            Clear-DirectoryStack
+            Get-StackPath | Should -Be @($b)
+            Set-Location $c; Step
+            Get-StackPath | Should -Be @($c, $b)
+        }
+
+        It 'changes nothing with -WhatIf' {
+            Clear-DirectoryStack -WhatIf
+            Get-StackPath | Should -Be @($b, $a)
+        }
+    }
+}
+
 Describe 'Hearth named directories in a script' -Tag Integration {
     # In-process, Pester's own try/catch would catch the error as an exception
     It 'stops only the refused command, not the script that called it' {
