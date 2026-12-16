@@ -13,6 +13,11 @@
 # :: Exiting          Register-EngineEvent PowerShell.Exiting, a subscriber of its own
 # :: Remove-Module puts back the previous handlers whose wiring is still Hearth's.
 #
+# Status of the last line (Prompting's argument)
+# :: Built once per history entry: a redraw or an empty Enter adds no entry and keeps the status,
+# :: with IsNew false. A program ran on the line when $LASTEXITCODE holds another box than the
+# :: last prompt saw; restoring it after hooks assigns the same box, so hooks don't count.
+#
 # Pitfalls (from the earlier zsh port)
 # :: PSReadLine's PSConsoleHostReadLine reads $? first thing, so the wrapper's first statement
 # ::   must be the call to it.
@@ -35,6 +40,15 @@ $script:Wiring = @{}
 # Whether the prompt has called Invoke-ShellEvent Prompting
 $script:PromptingCalled = $false
 
+# The status of the last command line (Hearth.CommandStatus) and the history id it was built for
+$script:LastStatus = $null
+$script:LastStatusId = $null
+
+# What the last prompt saw, to tell what a line added: the $LASTEXITCODE box (each program run
+# stores a new one) and the newest record in $Error. Taken at import, so older ones don't count.
+$script:SeenExitCode = $ExecutionContext.SessionState.PSVariable.GetValue('global:LASTEXITCODE')
+$script:SeenError = $global:Error.Count ? $global:Error[0] : $null
+
 # Paths ignore case on Windows and macOS, not on Linux
 $script:PathComparison = $IsLinux ? [StringComparison]::Ordinal : [StringComparison]::OrdinalIgnoreCase
 
@@ -54,6 +68,58 @@ function ConvertTo-HistoryAnswer($Value) {
 function Select-StricterAnswer([string]$First, [string]$Second) {
     if (-not $Second) { return $First }
     $script:HistoryRank[$Second] -lt $script:HistoryRank[$First] ? $Second : $First
+}
+
+# Notes what this prompt sees, so the next line's status counts only what that line adds
+function Set-StatusMark {
+    $script:SeenExitCode = $ExecutionContext.SessionState.PSVariable.GetValue('global:LASTEXITCODE')
+    $script:SeenError = $global:Error.Count ? $global:Error[0] : $null
+}
+
+# The status of the last command line. A line is new when history has a newer entry than the one
+# the last status was built for; otherwise the last status is returned, and with -Advance (a new
+# prompt: a redraw or an empty Enter) it is no longer IsNew. Spec: docs/specs/Prompt.md.
+function Get-CommandStatus([bool]$Succeeded = $true, [switch]$Advance) {
+    $history = Get-History -Count 1
+    $id = $history ? $history.Id : 0
+    if ($script:LastStatus -and $id -eq $script:LastStatusId) {
+        if ($Advance) {
+            Set-StatusMark
+            if ($script:LastStatus.IsNew) {
+                $script:LastStatus = $script:LastStatus.psobject.Copy()
+                $script:LastStatus.IsNew = $false
+            }
+        }
+        return $script:LastStatus
+    }
+
+    $box = $ExecutionContext.SessionState.PSVariable.GetValue('global:LASTEXITCODE')
+    $exitCode = ($null -ne $box -and -not [object]::ReferenceEquals($box, $script:SeenExitCode)) ? ($box -as [int]) : $null
+    $errors = @(foreach ($record in $global:Error) {
+            if ([object]::ReferenceEquals($record, $script:SeenError)) { break }
+            $record
+        })
+    $ok = $Succeeded -and -not $exitCode
+    $code = $ok ? 0 : ($exitCode ? $exitCode : 1)
+    $status = [pscustomobject]@{
+        PSTypeName         = 'Hearth.CommandStatus'
+        Succeeded          = $ok
+        Code               = $code
+        Text               = ($IsWindows -and $code -lt 0) ? ('0x{0:X8}' -f $code) : "$code"
+        ExitCode           = $exitCode
+        StatementSucceeded = $Succeeded
+        Errors             = $errors
+        Line               = $history ? $history.CommandLine : $null
+        StartTime          = $history ? $history.StartExecutionTime : $null
+        EndTime            = $history ? $history.EndExecutionTime : $null
+        Duration           = $history ? $history.EndExecutionTime - $history.StartExecutionTime : $null
+        IsNew              = $true
+    }
+    $status.psobject.Members.Add([psscriptmethod]::new('ToString', { $this.Text }))
+    $script:LastStatus = $status
+    $script:LastStatusId = $id
+    Set-StatusMark
+    $status
 }
 
 function New-EventArgs([string]$Event, [hashtable]$Properties) {
@@ -208,7 +274,8 @@ function Test-ShellEventWired([string]$Event) {
 
     Events and what a hook gets as $_ and as its first argument:
       LocationChanged  OldPath, NewPath (PathInfo); after any location change to another path
-      Prompting        Succeeded ($? of the last command), ExitCode, History (last HistoryInfo)
+      Prompting        Status: the last command line's Hearth.CommandStatus (Succeeded, Code,
+                       ExitCode of a program run on that line, Errors, Line, Duration, IsNew, ...)
       CommandStarting  Line; after a non-empty line is accepted, before it runs (needs PSReadLine)
       HistoryAdding    Line; the hook returns SkipAdding, MemoryOnly, MemoryAndFile or a bool
                        ($false = SkipAdding), and the strictest answer wins (needs PSReadLine)
@@ -437,13 +504,15 @@ function Get-ShellEvent {
 .SYNOPSIS
     Runs the hooks of a shell event.
 .DESCRIPTION
-    The prompt function calls this for Prompting, passing $? read in its first statement. The
-    other events run on their own once wired; calling them here is for tests and scripts.
+    The prompt function calls this for Prompting, passing $? read in its first statement. Prompting
+    works out the status of the last command line from $?, $LASTEXITCODE, $Error and history, and
+    passes it to the hooks as Status. The other events run on their own once wired; calling them
+    here is for tests and scripts.
     For HistoryAdding it returns the strictest answer of the hooks.
 .PARAMETER Event
     The event.
 .PARAMETER Succeeded
-    Prompting: whether the last command succeeded ($?).
+    Prompting: $? as the prompt read it, whether the line's last statement succeeded.
 .PARAMETER ArgumentObject
     The argument the hooks get, instead of the one the event builds.
 .EXAMPLE
@@ -468,11 +537,7 @@ function Invoke-ShellEvent {
     if ($Event -eq 'Prompting') {
         $script:PromptingCalled = $true
         if (-not $PSBoundParameters.ContainsKey('ArgumentObject')) {
-            $ArgumentObject = New-EventArgs Prompting @{
-                Succeeded = $Succeeded
-                ExitCode  = $global:LASTEXITCODE
-                History   = Get-History -Count 1
-            }
+            $ArgumentObject = New-EventArgs Prompting @{ Status = Get-CommandStatus $Succeeded -Advance }
         }
     }
     $result = Invoke-HookList $Event $ArgumentObject

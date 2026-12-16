@@ -72,7 +72,7 @@ itself, and keeps them visible in one object:
 | Property | |
 | --- | --- |
 | `Succeeded` | The verdict: false when `$?` was false, or when a program that ran on this line exited non-zero |
-| `Code` | An int: the code of the program that ran last on this line, if one ran; otherwise 0 when `$?` was true and 1 when it was false |
+| `Code` | An int, 0 exactly when `Succeeded`. Otherwise the exit code of the program that ran last on this line, when it failed, or else 1 |
 | `Text` | `Code` as text. On Windows, status codes are in hex (`0xC000013A` for Ctrl+C, not `-1073741510`). `ToString()` returns it, so `"$($_.Status)"` works |
 | `ExitCode` | The exit code of a program that ran **on this line**, or `$null`; never a stale `$LASTEXITCODE` |
 | `StatementSucceeded` | `$?` as it was: whether the line's last statement succeeded |

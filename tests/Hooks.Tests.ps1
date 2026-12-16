@@ -29,7 +29,7 @@ Describe 'Hearth hooks' -Tag Unit {
 
     AfterEach {
         Remove-Module Hearth -Force -ErrorAction Ignore
-        Remove-Variable HookLog -Scope Global -ErrorAction Ignore
+        Remove-Variable HookLog, SeenStatus -Scope Global -ErrorAction Ignore
     }
 
     Context 'Register-ShellHook' {
@@ -162,11 +162,92 @@ Describe 'Hearth hooks' -Tag Unit {
             [object]::ReferenceEquals($global:Error[0], $first) | Should -BeTrue
         }
 
-        It 'sends Prompting the status, exit code and last history entry' {
-            Register-ShellHook Prompting -Name A { $global:HookLog.Add("$($_.Succeeded) $($_.ExitCode) $($_.PSTypeNames[0])") }
-            $global:LASTEXITCODE = 4
-            Invoke-ShellEvent Prompting -Succeeded $false
-            $global:HookLog | Should -Be 'False 4 Hearth.PromptingEventArgs'
+    }
+
+    Context 'Prompting status' {
+        BeforeAll {
+            # A line as the host would leave it: optionally a program's exit code (a new box in
+            # $LASTEXITCODE), then a history entry. Returns the status the hooks get.
+            function Invoke-Line([string]$Line, $ExitCode, [bool]$Succeeded = $true, [int]$Seconds = 1) {
+                if ($null -ne $ExitCode) { $global:LASTEXITCODE = [int]$ExitCode }
+                if ($Line) {
+                    $end = [datetime]::Now
+                    Add-History -InputObject ([pscustomobject]@{
+                            CommandLine = $Line; ExecutionStatus = 'Completed'
+                            StartExecutionTime = $end.AddSeconds(-$Seconds); EndExecutionTime = $end
+                        })
+                }
+                $global:SeenStatus = $null
+                Invoke-ShellEvent Prompting -Succeeded $Succeeded
+                $global:SeenStatus
+            }
+        }
+
+        BeforeEach {
+            Register-ShellHook Prompting -Name Capture { $global:SeenStatus = $_.Status }
+            Invoke-Line 'start' | Out-Null
+        }
+
+        It 'passes a Hearth.CommandStatus as Status' {
+            $global:LASTEXITCODE = 0
+            $status = Invoke-Line 'ls'
+            $status.PSTypeNames | Should -Contain 'Hearth.CommandStatus'
+            $status.Line | Should -Be 'ls'
+            $status.IsNew | Should -BeTrue
+            $status.Duration.TotalSeconds | Should -BeGreaterOrEqual 0.9
+        }
+
+        It 'fails a line whose program failed, though $? was true' {
+            $status = Invoke-Line 'build' -ExitCode 1
+            $status.Succeeded | Should -BeFalse
+            $status.Code | Should -Be 1
+            $status.ExitCode | Should -Be 1
+            $status.StatementSucceeded | Should -BeTrue
+        }
+
+        It 'ignores an exit code left by an earlier line' {
+            Invoke-Line 'git status' -ExitCode 128 -Succeeded $false | Out-Null
+            $status = Invoke-Line 'Get-ChildItem'
+            $status.Succeeded | Should -BeTrue
+            $status.Code | Should -Be 0
+            $status.ExitCode | Should -BeNullOrEmpty
+        }
+
+        It 'gives code 1 when $? was false and no program ran' {
+            $status = Invoke-Line 'Get-Item nosuch' -Succeeded $false
+            $status.Succeeded | Should -BeFalse
+            $status.Code | Should -Be 1
+            "$status" | Should -Be '1'
+        }
+
+        It 'shows the errors a line added without failing it' {
+            Write-Error 'silenced' -ErrorAction SilentlyContinue
+            $status = Invoke-Line 'Get-Item nosuch -ErrorAction SilentlyContinue'
+            $status.Succeeded | Should -BeTrue
+            @($status.Errors).Count | Should -Be 1
+            $status.Errors[0].Exception.Message | Should -Be 'silenced'
+            (Invoke-Line 'next').Errors | Should -BeNullOrEmpty
+        }
+
+        It 'keeps the status, no longer new, when no line was added' {
+            $first = Invoke-Line 'cmd /c exit 3' -ExitCode 3
+            $again = Invoke-Line ''
+            $again.Line | Should -Be 'cmd /c exit 3'
+            $again.Code | Should -Be 3
+            $again.IsNew | Should -BeFalse
+            $first.IsNew | Should -BeTrue
+        }
+
+        It 'does not count a program a hook ran' {
+            Register-ShellHook Prompting -Name Native { & ([Environment]::ProcessPath) -NoProfile -Command 'exit 9' }
+            Invoke-Line 'one' | Out-Null
+            (Invoke-Line 'two').ExitCode | Should -BeNullOrEmpty
+        }
+
+        It 'writes Windows status codes in hex' -Skip:(-not $IsWindows) {
+            $status = Invoke-Line 'interrupted' -ExitCode -1073741510
+            $status.Text | Should -Be '0xC000013A'
+            "$status" | Should -Be '0xC000013A'
         }
     }
 
