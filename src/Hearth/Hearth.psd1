@@ -4,12 +4,12 @@
     GUID                 = '5ff2e6b3-1380-4b3b-b297-4e5d55128bca'
     Author               = 'Emily Wilder'
     Copyright            = '(c) 2026 Emily Wilder. MIT License.'
-    Description          = 'Shell features PowerShell is missing: lifecycle hooks, phased startup, path management, a directory stack, a declarative prompt and VCS info.'
+    Description          = 'Shell features PowerShell is missing: lifecycle hooks, phased startup, path management, a directory stack, a declarative prompt and repository info.'
     PowerShellVersion    = '7.4'
     CompatiblePSEditions = @('Core')
 
     # Features are added here as nested modules, one per feature (see docs/plan.md)
-    NestedModules        = @('Hearth.Hooks.psm1', 'Hearth.Startup.psm1', 'Hearth.Paths.psm1', 'Hearth.Directories.psm1', 'Hearth.Prompt.psm1')
+    NestedModules        = @('Hearth.Hooks.psm1', 'Hearth.Startup.psm1', 'Hearth.Paths.psm1', 'Hearth.Directories.psm1', 'Hearth.Prompt.psm1', 'Hearth.Repository.psm1')
     FormatsToProcess     = @('Hearth.format.ps1xml')
 
     FunctionsToExport    = @(
@@ -25,6 +25,8 @@
         'Get-NamedDirectory', 'Set-NamedDirectory', 'Remove-NamedDirectory', 'ConvertTo-ShortPath'
         # Prompt
         'Enable-Prompt', 'Disable-Prompt', 'Get-Prompt', 'Get-PromptContext', 'Format-PromptText'
+        # Repository
+        'Get-Repository'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

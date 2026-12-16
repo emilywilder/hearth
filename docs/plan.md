@@ -46,7 +46,7 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 1.6 **Directory stack** (done 2026-12-15): recorded at each prompt through the Prompting event, so built-in `cd`
     and `Set-Location` both work; no duplicates; indexed get/jump. After Prompt, which makes
     Prompting fire. Spec: `specs/DirectoryStack.md`.
-1.7 **Repository info**: `Get-Repository`, a typed repository-state object, git backend, counts
+1.7 **Repository info** (done 2026-12-15): `Get-Repository`, a typed repository-state object, git backend, counts
     of changes. Spec: `specs/Repository.md`.
 
 ## Phase 2: 0.1 release

@@ -166,5 +166,50 @@
         </TableRowEntries>
       </TableControl>
     </View>
+    <View>
+      <Name>Hearth.Repository</Name>
+      <ViewSelectedBy>
+        <TypeName>Hearth.Repository</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Name</Label><Width>20</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Head</Label><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Changes</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Upstream</Label><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Root</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>$_.ToString()</ScriptBlock></TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>
+                  if ($null -eq $_.Staged) { return '' }
+                  $parts = @(
+                    if ($_.Staged) { "+$($_.Staged)" }
+                    if ($_.Unstaged) { "~$($_.Unstaged)" }
+                    if ($_.Untracked) { "?$($_.Untracked)" }
+                    if ($_.Conflicted) { "!$($_.Conflicted)" }
+                  )
+                  $parts ? ($parts -join ' ') : 'clean'
+                </ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>
+                  if (-not $_.Upstream) { return '' }
+                  $text = $_.Upstream
+                  if ($_.Ahead) { $text += " ↑$($_.Ahead)" }
+                  if ($_.Behind) { $text += " ↓$($_.Behind)" }
+                  $text
+                </ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem><PropertyName>Root</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
   </ViewDefinitions>
 </Configuration>
