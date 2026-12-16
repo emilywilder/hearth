@@ -194,7 +194,7 @@ function Invoke-ShellStartup {
     $records = [Collections.Generic.List[psobject]]::new()
     foreach ($phase in $script:Phases) {
         $file = [IO.Path]::Combine($folder, "$phase.ps1")
-        $record = New-StartupFile $phase $file 'Skipped' $run
+        $record = New-StartupFile -Phase $phase -Path $file -Status 'Skipped' -Run $run
         if ($wanted[$phase] -and -not [IO.File]::Exists($file)) { $record.Status = 'Missing' }
 
         if ($phase -eq 'Exit') {

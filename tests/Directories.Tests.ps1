@@ -2,7 +2,7 @@
 # test; removing it removes the drives it made.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     $script:Sep = [IO.Path]::DirectorySeparatorChar
 
     function Get-TestDir([string]$Name) {
@@ -140,7 +140,7 @@ Describe 'Hearth named directories' -Tag Unit {
     Context 'ConvertTo-ShortPath' {
         It 'shows $HOME as ~' {
             ConvertTo-ShortPath $HOME | Should -Be '~'
-            ConvertTo-ShortPath (Join-Path $HOME x y) | Should -Be "~${Sep}x${Sep}y"
+            ConvertTo-ShortPath (Join-Path -Path $HOME -ChildPath x -AdditionalChildPath y) | Should -Be "~${Sep}x${Sep}y"
         }
 
         It 'shows a named directory as name:' {

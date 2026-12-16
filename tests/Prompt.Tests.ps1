@@ -2,7 +2,7 @@
 # so right prompt placement is tested through Join-PromptText with a given width.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     Import-Module PSReadLine
     $script:SavedPrompt = (Get-Item Function:prompt).ScriptBlock
     $script:SavedLineCount = (Get-PSReadLineOption).ExtraPromptLineCount

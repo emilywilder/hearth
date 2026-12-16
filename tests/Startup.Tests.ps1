@@ -3,7 +3,7 @@
 # which counts once per process, are tested in fresh shells.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     $script:SavedShellLevel = $env:SHLVL
 
     # Writes a startup folder: Name -> file content

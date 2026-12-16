@@ -3,7 +3,7 @@
 # path, which differs from TestDrive's on macOS (/private/var) and with 8.3 names on Windows.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     Import-Module $script:Manifest -Force
 
     $script:SavedEnv = @{}
@@ -67,8 +67,8 @@ Describe 'Hearth repository info' -Tag Integration {
 
         It 'gives the path below the root with the platform separator' {
             $path = New-TestRepository below
-            New-Item -ItemType Directory (Join-Path $path a b) | Out-Null
-            (Get-Repository (Join-Path $path a b)).RelativePath | Should -Be (Join-Path a b)
+            New-Item -ItemType Directory (Join-Path -Path $path -ChildPath a -AdditionalChildPath b) | Out-Null
+            (Get-Repository (Join-Path -Path $path -ChildPath a -AdditionalChildPath b)).RelativePath | Should -Be (Join-Path a b)
         }
 
         It 'takes a file, a relative path and the pipeline' {

@@ -2,7 +2,7 @@
 # imported again for each test, which starts its state afresh. A child shell is tested on PATH.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     $script:Separator = [IO.Path]::PathSeparator
 
     # A directory in the test drive, made unless -Missing
