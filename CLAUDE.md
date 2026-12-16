@@ -13,11 +13,15 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `tests/`: Pester 6.3+. `Invoke-Tests.ps1` runs them in a fresh `pwsh -NoProfile` against
   `src/`. Tags: `Unit`, `Integration`. One test file per feature.
 - `docs/`: design, plan, and one spec per feature (`docs/specs/<Feature>.md`).
-- `.github/workflows/test.yml`: Pester on Windows, Linux, macOS.
+- `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
+- `.github/workflows/test.yml`: Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
+  runs the tests, then publishes to PSGallery (environment `release`, secret `PSGALLERY_API_KEY`).
 
 ## Commands
 
-- `just test [files]`, `just try` (nested pwsh with Hearth imported from `src/`).
+- `just test [files]`, `just try` (nested pwsh with Hearth imported from `src/`), `just package`.
+- Release: set `ModuleVersion`/`Prerelease` in the manifest, update `CHANGELOG.md`, commit
+  `chore(release): 🔖 <version>`, tag `v<version>` (must match the manifest), push both.
 - Run only the test file of the feature you changed. Run the whole suite before committing
   larger changes.
 

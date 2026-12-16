@@ -1,0 +1,54 @@
+Describe 'Build-Package.ps1' -Tag Integration {
+    BeforeAll {
+        $script:Script = Join-Path $PSScriptRoot .. build Build-Package.ps1
+        $data = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1)
+        $prerelease = $data.PrivateData.PSData.Prerelease
+        $script:Version = $data.ModuleVersion + ($prerelease ? "-$prerelease" : '')
+    }
+
+    It 'builds the module with its licence' {
+        $out = Join-Path $TestDrive out
+        $result = & $script:Script -OutputPath $out
+        $result.FullName | Should -Be (Join-Path $out Hearth)
+        Join-Path $out Hearth LICENSE | Should -Exist
+        Join-Path $out Hearth Hearth.psd1 | Should -Exist
+        Join-Path $out Hearth en-US about_Hearth.help.txt | Should -Exist
+        { Test-ModuleManifest -Path (Join-Path $out Hearth Hearth.psd1) -ErrorAction Stop } | Should -Not -Throw
+    }
+
+    It 'replaces an earlier build' {
+        $out = Join-Path $TestDrive again
+        $null = & $script:Script -OutputPath $out
+        Set-Content (Join-Path $out Hearth stale.txt) 'left over'
+        $null = & $script:Script -OutputPath $out
+        Join-Path $out Hearth stale.txt | Should -Not -Exist
+    }
+
+    It 'builds a package that imports in a fresh pwsh' {
+        $out = Join-Path $TestDrive fresh
+        $null = & $script:Script -OutputPath $out
+        $pwsh = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+        $command = "Import-Module '$(Join-Path $out Hearth Hearth.psd1)' -ErrorAction Stop; (Get-Command -Module Hearth).Count"
+        $count = & $pwsh -NoProfile -NoLogo -Command $command
+        $LASTEXITCODE | Should -Be 0
+        [int]$count | Should -BeGreaterThan 0
+    }
+
+    It 'accepts the manifest version' {
+        $out = Join-Path $TestDrive tagged
+        { & $script:Script -OutputPath $out -Version $script:Version } | Should -Not -Throw
+        Join-Path $out Hearth | Should -Exist
+    }
+
+    It 'refuses another version and builds nothing' {
+        $out = Join-Path $TestDrive wrong
+        { & $script:Script -OutputPath $out -Version 9.9.9 } | Should -Throw "*doesn't match the manifest's $($script:Version)*"
+        Join-Path $out Hearth | Should -Not -Exist
+    }
+
+    It 'builds nothing with -WhatIf' {
+        $out = Join-Path $TestDrive whatif
+        & $script:Script -OutputPath $out -WhatIf
+        Join-Path $out Hearth | Should -Not -Exist
+    }
+}

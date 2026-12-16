@@ -51,9 +51,10 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 
 ## Phase 2: 0.1 release
 
-2.1 Formats and types, help, README examples per feature.
+2.1 Formats and types, help, README examples per feature. (Done 2026-12-15.)
 2.2 SemVer 0.x, changelog, PSGallery publishing from CI (prereleases `0.1.0-previewN` at first;
-    the repository goes public just before the first publish).
+    the repository goes public just before the first publish). (Built 2026-12-15; the first
+    publish waits for the repository to go public and the API key.)
 
 Spec: `specs/Release.md`.
 

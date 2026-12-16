@@ -21,6 +21,18 @@ Describe 'Hearth manifest' -Tag Unit {
         Get-Content -LiteralPath $script:ManifestPath -Raw | Should -Not -Match '[\w.+-]+@[\w-]+\.[\w.]+'
     }
 
+    It 'has a SemVer version and a PSGallery prerelease label' {
+        $script:Data.ModuleVersion | Should -Match '^\d+\.\d+\.\d+$'
+        $prerelease = $script:Data.PrivateData.PSData.Prerelease
+        if ($prerelease) { $prerelease | Should -Match '^[A-Za-z0-9]+$' -Because 'PSGallery allows only letters and digits' }
+    }
+
+    It 'links the project, licence and changelog' {
+        foreach ($key in 'ProjectUri', 'LicenseUri', 'ReleaseNotes') {
+            $script:Data.PrivateData.PSData[$key] | Should -Match '^https://github\.com/' -Because "$key is shown on PSGallery"
+        }
+    }
+
     It 'exports nothing by wildcard' {
         foreach ($key in 'FunctionsToExport', 'CmdletsToExport', 'VariablesToExport', 'AliasesToExport') {
             $script:Data[$key] | Should -Not -Contain '*' -Because "$key must list its names"

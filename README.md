@@ -158,9 +158,11 @@ Commands: `Get-Repository`. Spec: [docs/specs/Repository.md](docs/specs/Reposito
 just test          # all tests, in a fresh pwsh
 just test tests/Manifest.Tests.ps1
 just try           # nested pwsh with Hearth imported from src/
+just package       # build the package into out/Hearth
 ```
 
-Design and plan: [docs/design.md](docs/design.md), [docs/plan.md](docs/plan.md).
+Design and plan: [docs/design.md](docs/design.md), [docs/plan.md](docs/plan.md). Changes:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
