@@ -1,0 +1,119 @@
+TOPIC
+    about_Hearth
+
+SHORT DESCRIPTION
+    Shell features PowerShell is missing: lifecycle hooks, a startup folder, PATH as named
+    groups, a directory stack with named directories, a scriptable prompt and repository info.
+
+LONG DESCRIPTION
+    Hearth is one module for PowerShell 7.4+ on Windows, Linux and macOS. Importing it changes
+    nothing in your session: each feature is switched on by its own command, so you can use one
+    and ignore the rest. Commands that change state support -WhatIf, and every command returns
+    objects you can filter and format.
+
+  HOOKS
+    Several named handlers per event: LocationChanged, Prompting, CommandStarting,
+    HistoryAdding and Exiting. A failing handler is reported once and doesn't stop the others.
+    Hearth chains to handlers other tools installed before it.
+
+        Register-ShellHook LocationChanged -Name Title {
+            $Host.UI.RawUI.WindowTitle = $_.NewPath
+        }
+
+    Commands: Register-ShellHook, Unregister-ShellHook, Get-ShellHook, Get-ShellEvent,
+    Invoke-ShellEvent.
+
+  STARTUP
+    Invoke-ShellStartup runs a folder of startup files, each only in the shells it is for:
+    All.ps1 in every shell, Login.ps1 in login shells, Interactive.ps1 in interactive ones, and
+    Exit.ps1 when an interactive shell exits. It adds one to $env:SHLVL. Get-ShellStartup shows
+    what ran and how long it took.
+
+    Commands: Invoke-ShellStartup, Get-ShellStartup, Test-InteractiveShell, Test-LoginShell.
+
+  PATHS
+    PATH, or any PATH-like variable (-Variable PSModulePath), as named groups in a fixed order.
+    What the variable held at first is the group Default; entries other tools add later go to
+    the group Added. Duplicates are removed by the platform's rules (case, trailing separators).
+
+        Set-PathGroup User '~/bin', '~/.local/bin'
+        Get-PathEntry | Where-Object Status -ne Present
+
+    Commands: Get-PathEntry, Add-PathEntry, Remove-PathEntry, Move-PathEntry, Get-PathGroup,
+    Set-PathGroup, Move-PathGroup, Remove-PathGroup.
+
+  DIRECTORY STACK AND NAMED DIRECTORIES
+    Enable-DirectoryStack records the location at each prompt, whichever command moved you
+    there, without duplicates. Entry 0 is the current location, 1 the one before. Named
+    directories are short names for long paths that also work as drives (cd src:\hearth); the
+    prompt and the stack show paths in their short form.
+
+        Set-NamedDirectory src ~/src
+        Get-DirectoryStack 2 | Switch-Location
+
+    Commands: Enable-DirectoryStack, Disable-DirectoryStack, Get-DirectoryStack,
+    Switch-Location, Clear-DirectoryStack, Get-NamedDirectory, Set-NamedDirectory,
+    Remove-NamedDirectory, ConvertTo-ShortPath.
+
+  PROMPT
+    Enable-Prompt takes the left and right prompts as scriptblocks. Each block gets a
+    Hearth.PromptContext as $_: Path, ShortPath, Status (whether the last line succeeded, its
+    exit code, how long it took), UserName, HostName, Elevated, ShellLevel. A block that throws
+    is reported once, and the default prompt is drawn instead. Format-PromptText adds colours
+    and styles. Disable-Prompt puts back the prompt you had before.
+
+        Enable-Prompt -Right {
+            if (-not $_.Status.Succeeded) {
+                Format-PromptText "↳ $($_.Status)" -Foreground Red
+            }
+        }
+
+    Commands: Enable-Prompt, Disable-Prompt, Get-Prompt, Get-PromptContext, Format-PromptText.
+
+  REPOSITORY INFO
+    Get-Repository returns the git repository's state as a Hearth.Repository: root, branch or
+    commit, and the operation in progress (merge, rebase, cherry-pick, ...). With -Status it
+    also counts staged, unstaged, untracked and conflicted files, and how far the branch is
+    ahead of or behind its upstream. Outside a repository it returns nothing. It leaves
+    $LASTEXITCODE and $Error alone, so a prompt can call it.
+
+        if ($repo = Get-Repository) { "⎇  $repo" }
+
+    Commands: Get-Repository.
+
+EXAMPLES
+    A profile ($PROFILE.CurrentUserAllHosts) that uses a startup folder beside it:
+
+        Import-Module Hearth
+        Invoke-ShellStartup (Join-Path $PSScriptRoot Startup)
+
+    Startup/All.ps1:
+
+        Set-PathGroup User '~/bin', '~/.local/bin'
+
+    Startup/Interactive.ps1:
+
+        Set-NamedDirectory src ~/src
+        Enable-Prompt -Left {
+            $repo = Get-Repository
+            Format-PromptText $_.ShortPath -Foreground Green -Bold
+            if ($repo) { ' '; Format-PromptText "⎇  $repo" -Foreground Cyan }
+            '> '
+        }
+        Enable-DirectoryStack        # after Enable-Prompt: it records at each prompt
+
+NOTE
+    Remove-Module Hearth undoes what Hearth wired: the previous prompt and event handlers come
+    back.
+
+SEE ALSO
+    https://github.com/emilywilder/hearth
+    Get-Help Register-ShellHook
+    Get-Help Invoke-ShellStartup
+    Get-Help Set-PathGroup
+    Get-Help Enable-DirectoryStack
+    Get-Help Enable-Prompt
+    Get-Help Get-Repository
+
+KEYWORDS
+    hooks, startup, profile, PATH, prompt, git
