@@ -22,7 +22,8 @@ jobs:
           persist-credentials: false   # nothing here pushes; keep the token out of .git
       - name: Install Pester
         shell: pwsh
-        run: Install-PSResource Pester -Version '[6.3.0,)' -Scope CurrentUser -TrustRepository
+        # Fixes within 6.x, but a new major version waits for a deliberate update.
+        run: Install-PSResource Pester -Version '[6.3.0,7.0.0)' -Scope CurrentUser -TrustRepository
       - name: Get PSResourceGet 1.1+ (Build.Tests packs a .nupkg)
         shell: pwsh
         run: |
