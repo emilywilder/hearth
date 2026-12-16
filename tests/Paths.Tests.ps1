@@ -12,7 +12,12 @@ BeforeAll {
         $path
     }
 
-    function Set-TestValue([string[]]$Entries) { $env:HEARTH_TEST_PATH = $Entries -join $script:Separator }
+    function Set-TestValue {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper')]
+        param([string[]]$Entries)
+        $env:HEARTH_TEST_PATH = $Entries -join $script:Separator
+    }
     function Get-TestValue { @($env:HEARTH_TEST_PATH -split [regex]::Escape($script:Separator) | Where-Object { $_ }) }
 }
 

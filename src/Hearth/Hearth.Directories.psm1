@@ -34,7 +34,10 @@ $script:StackHook = { Add-StackEntry (Get-CurrentDirectory) }
 
 # A path as the platform writes it: / as \ on Windows, . and .. resolved, no trailing separator
 # except on a root. Same rules as Get-PathKey in Hearth.Paths.psm1, without the case folding.
-function Get-NormalPath([string]$Path) {
+function Get-NormalPath {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A path GetFullPath rejects is used as given')]
+    param([string]$Path)
     $path = $IsWindows ? $Path.Replace('/', '\') : $Path
     try { $path = [IO.Path]::GetFullPath($path) } catch { }
     $root = [IO.Path]::GetPathRoot($path)
@@ -60,8 +63,11 @@ function Get-PathRest([string]$Path, [string]$Directory) {
     $sep + $Path.Substring($prefix.Length)
 }
 
-function New-DirectoryError([string]$Message, [string]$Id, [Management.Automation.ErrorCategory]$Category, $Target,
-    [type]$Type = [ArgumentException]) {
+function New-DirectoryError {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([string]$Message, [string]$Id, [Management.Automation.ErrorCategory]$Category, $Target,
+        [type]$Type = [ArgumentException])
     [Management.Automation.ErrorRecord]::new($Type::new($Message), $Id, $Category, $Target)
 }
 
@@ -85,7 +91,10 @@ function Resolve-DirectoryArgument([string]$Path, [Management.Automation.PSCmdle
 
 # Removes the drive. A current location on it would be left on a drive that is gone (or, when
 # the name is repointed, on another directory), so it moves to the same directory's full path.
-function Remove-NamedDrive([string]$Name) {
+function Remove-NamedDrive {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([string]$Name)
     $location = Get-Location
     if ($location.Drive -and $location.Drive.Name -eq $Name) { Set-Location -LiteralPath $location.ProviderPath }
     Remove-PSDrive -Name $Name -Scope Global -Force -ErrorAction Ignore
@@ -146,7 +155,7 @@ function Get-StackEntry {
 
 # Whether the prompt function looks like it runs the Prompting event: it ran already, or it is
 # Hearth's, or its text calls Invoke-ShellEvent. At startup it hasn't run yet.
-function Test-PromptRecords {
+function Test-PromptRecording {
     $me = $ExecutionContext.SessionState.Module
     $root = (Get-Module).Where({ $_.NestedModules -contains $me }, 'First')
     $hooks = $root ? $root[0].NestedModules.Where({ $_.Name -eq 'Hearth.Hooks' }, 'First') : $null
@@ -340,7 +349,7 @@ function Enable-DirectoryStack {
     Limit-Stack
     Register-ShellHook Prompting -Name $script:StackHookName -Action $script:StackHook
     Add-StackEntry (Get-CurrentDirectory)
-    if (-not (Test-PromptRecords)) {
+    if (-not (Test-PromptRecording)) {
         $PSCmdlet.WriteWarning('The directory stack records at each prompt: the prompt function must call Invoke-ShellEvent Prompting (Enable-Prompt sets up one that does).')
     }
 }

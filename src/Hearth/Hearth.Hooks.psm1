@@ -28,6 +28,10 @@
 # ::   Management. The subscriber's action runs in a module of its own and sees nothing from here,
 # ::   so a module-bound scriptblock is put into its session state.
 
+# -Event is the public parameter name. The automatic $Event only exists inside event actions.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidAssignmentToAutomaticVariable', 'Event')]
+param()
+
 $script:EventNames = 'LocationChanged', 'Prompting', 'CommandStarting', 'HistoryAdding', 'Exiting'
 
 # Event -> its hooks, in run order
@@ -72,6 +76,9 @@ function Select-StricterAnswer([string]$First, [string]$Second) {
 
 # Notes what this prompt sees, so the next line's status counts only what that line adds
 function Set-StatusMark {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param()
     $script:SeenExitCode = $ExecutionContext.SessionState.PSVariable.GetValue('global:LASTEXITCODE')
     $script:SeenError = $global:Error.Count ? $global:Error[0] : $null
 }
@@ -122,7 +129,12 @@ function Get-CommandStatus([bool]$Succeeded = $true, [switch]$Advance) {
     $status
 }
 
-function New-EventArgs([string]$Event, [hashtable]$Properties) {
+function New-EventArgs {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '',
+        Justification = 'Named after .NET EventArgs')]
+    param([string]$Event, [hashtable]$Properties)
     $Properties['PSTypeName'] = "Hearth.${Event}EventArgs"
     [pscustomobject]$Properties
 }
@@ -195,10 +207,10 @@ function Connect-ShellEvent([string]$Event) {
         'LocationChanged' {
             $previous = $ExecutionContext.InvokeCommand.LocationChangedAction
             $installed = [EventHandler[Management.Automation.LocationChangedEventArgs]]{
-                param($Sender, $Change)
+                param($source, $Change)
                 $before = $script:Wiring.LocationChanged.Previous
                 if ($before) {
-                    try { $before.Invoke($Sender, $Change) } catch { Write-Warning "LocationChanged: previous handler failed: $_" }
+                    try { $before.Invoke($source, $Change) } catch { Write-Warning "LocationChanged: previous handler failed: $_" }
                 }
                 # PathInfo has no value equality: compare the paths as the file system does
                 if (-not $Change.OldPath.Path.Equals($Change.NewPath.Path, $script:PathComparison)) {

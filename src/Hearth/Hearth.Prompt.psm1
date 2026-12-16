@@ -48,7 +48,10 @@ function Get-LastStatus([bool]$Succeeded) {
     if ($hooks) { & $hooks[0] { param($s) Get-CommandStatus $s } $Succeeded }
 }
 
-function New-PromptContext([bool]$Succeeded) {
+function New-PromptContext {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([bool]$Succeeded)
     $level = 0
     [pscustomobject]@{
         PSTypeName        = 'Hearth.PromptContext'
@@ -88,7 +91,10 @@ function Invoke-PromptBlock([string]$Part, [scriptblock]$Block, [psobject]$Conte
 }
 
 # The columns $Text takes on screen
-function Measure-PromptWidth([string]$Text) {
+function Measure-PromptWidth {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A host without a RawUI throws; the line below is the fallback')]
+    param([string]$Text)
     $plain = $Text -replace $script:EscapePattern
     try { return $Host.UI.RawUI.LengthInBufferCells($plain) } catch { }
     [Globalization.StringInfo]::new($plain).LengthInTextElements
@@ -120,7 +126,10 @@ function Join-PromptText([string]$Left, [string]$Right, [int]$Line, [int]$Indent
 }
 
 # PSReadLine redraws a prompt of several lines wrong unless it knows the lines above the input
-function Set-PromptLineCount([int]$Count) {
+function Set-PromptLineCount {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([int]$Count)
     if (-not (Get-Module PSReadLine)) { return }
     if ((Get-PSReadLineOption).ExtraPromptLineCount -ne $Count) { Set-PSReadLineOption -ExtraPromptLineCount $Count }
 }
