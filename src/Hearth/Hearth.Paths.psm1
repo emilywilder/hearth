@@ -175,16 +175,22 @@ function Save-PathLayout($Layout, [Management.Automation.PSCmdlet]$Cmdlet) {
 # Resolves a path argument to a full file system path; writes an error and returns $null if it
 # can't be
 function Resolve-PathArgument([string]$Path, [Management.Automation.PSCmdlet]$Cmdlet) {
+    # No throw inside the try: a caught throw still lands in the caller's -ErrorVariable
+    $provider = $null
+    $drive = $null
+    $message = $null
     try {
-        $provider = $null
-        $drive = $null
         $resolved = $Cmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path, [ref]$provider, [ref]$drive)
-        if ($provider.Name -ne 'FileSystem') { throw "'$Path' is not a file system path" }
-        $resolved
+        if ($provider.Name -ne 'FileSystem') { $message = "'$Path' is not a file system path" }
     } catch {
-        $Cmdlet.WriteError([Management.Automation.ErrorRecord]::new(
-                [ArgumentException]::new($_.Exception.Message), 'PathNotResolved', 'InvalidArgument', $Path))
+        $message = $_.Exception.Message
     }
+    if ($message) {
+        $Cmdlet.WriteError([Management.Automation.ErrorRecord]::new(
+                [ArgumentException]::new($message), 'PathNotResolved', 'InvalidArgument', $Path))
+        return
+    }
+    $resolved
 }
 
 function Get-PathEntryStatus([string]$Entry) {

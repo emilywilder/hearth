@@ -122,6 +122,13 @@ Describe 'Hearth paths' -Tag Unit {
     }
 
     Context 'Entries' {
+        It 'reports one error for a path outside the file system, and adds the others' {
+            Add-PathEntry Env:/, $a -ErrorVariable err -ErrorAction SilentlyContinue
+            $err | Should -HaveCount 1
+            $err[0].FullyQualifiedErrorId | Should -BeLike 'PathNotResolved,*'
+            Get-TestValue | Should -Be $sys1, $sys2, $a
+        }
+
         It 'adds to the end of Default without -Group' {
             Add-PathEntry $a
             Get-TestValue | Should -Be $sys1, $sys2, $a
