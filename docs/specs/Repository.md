@@ -42,7 +42,7 @@ With `-Status` (otherwise `$null`, so "not checked" differs from "clean"):
 | `Ahead`, `Behind` | Commits ahead of and behind the upstream; `$null` without one |
 
 `ToString()` gives the short form: the branch, or the first 7 characters of the commit when
-detached, then `|` and the action when there is one: `main`, `main|rebase-i`, `1a2b3c4`. So
+detached, then `|` and the action when there is one: `main`, `main|rebase`, `1a2b3c4`. So
 `"⎇  $repo"` works in a block.
 
 ### Hearth.RepositoryAction
@@ -53,14 +53,14 @@ An enum, read from the files git leaves in its folder (no git call):
 | --- | --- | --- |
 | `None` | | |
 | `Merge` | `merge` | `MERGE_HEAD` |
-| `Rebase` | `rebase` | `rebase-apply/rebasing`, or `rebase-merge` |
-| `RebaseInteractive` | `rebase-i` | `rebase-merge/interactive` |
+| `Rebase` | `rebase` | `rebase-merge`, or `rebase-apply/rebasing` |
 | `ApplyMailbox` | `am` | `rebase-apply/applying` |
 | `CherryPick` | `cherry-pick` | `CHERRY_PICK_HEAD` |
 | `Revert` | `revert` | `REVERT_HEAD` |
 | `Bisect` | `bisect` | `BISECT_LOG` |
 
-The short form is what `ToString()` uses.
+The short form is what `ToString()` uses. A plain and an interactive rebase can't be told apart: since
+git 2.26 both leave `rebase-merge/interactive`, and git's own prompt shows `REBASE` for both.
 
 ## Commands
 
@@ -75,6 +75,7 @@ Get-Repository [[-LiteralPath] <string[]>] [-Status]
   (alias `PSPath`), so `Get-ChildItem -Directory | Get-Repository` lists the repositories in a
   folder.
 - **`-Status`** adds the counts and the upstream, from one `git status --porcelain=v2 --branch`.
+  Untracked files follow git's `status.showUntrackedFiles` setting.
   That is one more git call, which takes longer in a large work tree. Without it, one git call
   answers everything else.
 - **Nothing is an error that a prompt meets every day.** No output, and no error, for:
@@ -99,7 +100,9 @@ Get-Repository [[-LiteralPath] <string[]>] [-Status]
   names with non-ASCII letters come out right.
 - **Submodules:** changes inside a submodule's own work tree don't count as changes (git's
   `--ignore-submodules=dirty`). A moved submodule commit does.
-- **Display:** a list view with `Name`, `Branch`, `Action`, `Root`, and the counts when present.
+- **Display:** a table with `Name`, `Head` (the short form), `Changes` (`+2 ~1 ?3 !1` for staged,
+  unstaged, untracked and conflicted, or `clean`), `Upstream` (`origin/main ↑1 ↓2`) and `Root`.
+  `Changes` and `Upstream` are empty without `-Status`.
 - **Speed.** The prompt must always show current, correct information.
   - **Now:** nothing is cached. Each call asks git.
   - **For large repositories,** turn on git's own file-system monitor:
@@ -132,18 +135,25 @@ Get-ChildItem ~/src -Directory | Get-Repository -Status |
     Where-Object { $_.Staged -or $_.Unstaged } | Select-Object Name, Branch, Staged, Unstaged
 ```
 
-## Open question: a flags mode
+## A flags mode: measured, not added
 
-`-Status` always counts. A cheaper mode that only says whether there are changes of each kind could
-come later:
+`-Status` always counts. A mode that only says whether there are changes of each kind was
+considered. It would run quick checks that stop at the first file they find: `git diff --quiet`,
+`git diff --cached --quiet`, and the first line of `git ls-files --others --exclude-standard`.
 
-- **What it would run:** quick checks that stop at the first file they find: `git diff --quiet`,
-  `git diff --cached --quiet`, and the first line of `git ls-files --others --exclude-standard`.
-- **What decides it:** whether that is clearly faster than one `git status` on a large work tree.
-  Starting each git process costs ~65ms on Windows, so several quick checks can lose to one status
-  call.
-- **How it is measured,** once the code is built: time `Get-Repository -Status` against the quick
-  checks in a large repository on Windows, with and without `core.fsmonitor`.
+Measured on Windows, 2026-12-15, in a work tree of 50,000 files (git 2.56; ms per call):
+
+| Call | ms | ms with `core.fsmonitor` |
+| --- | --- | --- |
+| `git rev-parse …` (what every call runs) | 74 | 73 |
+| `git status --porcelain=v2 --branch` (`-Status`) | 90 | 87 |
+| `git diff --quiet` | 89 | 79 |
+| `git diff --cached --quiet` | 75 | 74 |
+| `git ls-files --others`, first line | 93 | 90 |
+
+Starting git is most of the cost. Three quick checks would take about three times as long as the one
+status call, so flags would be slower, not faster. Counts it is. In this measurement the file-system
+monitor made little difference; it matters more for larger trees and slower disks.
 
 ## Not included (for now)
 
@@ -183,8 +193,8 @@ come later:
 2. **One command, `Get-Repository`, with the `-Status` switch** as the opt-in for the slower part. No
    global settings.
 3. **Counts** of staged, unstaged, untracked and conflicted files, plus ahead and behind. Untracked
-   files are counted, unlike zsh, because the counts come from the same call. Whether a separate
-   flags mode is worth having is decided once its speed is measured (open question above).
+   files are counted, unlike zsh, because the counts come from the same call. A separate flags
+   mode was measured and would be slower (see "A flags mode").
 4. **Quiet outside a repository**, so a block needs no `-ErrorAction`.
 5. **git as a .NET process,** to leave `$LASTEXITCODE` alone and read UTF-8. No cache for now.
    Caching, or a long-lived git process, is allowed later, as long as the prompt always shows current
