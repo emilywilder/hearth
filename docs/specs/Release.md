@@ -98,7 +98,7 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
 
 1. **Tests:** `test.yml` gains `workflow_call`, and the publish workflow calls it, so the same
    three-OS test matrix must pass, and since 2026-12-16 the lint job too (see `Lint.md`).
-2. **Publish job** (ubuntu, GitHub environment `release`):
+2. **Publish job** (ubuntu, GitHub environment `psgallery`, named `release` until 2026-12-16):
    - check that the 1Password secret and variable are set (see "API key"), before anything is
      built or attested;
    - check the tag against the manifest;
@@ -137,16 +137,16 @@ service account that can read one vault. All of this is set up by you:
 1. **Create the key:** on powershellgallery.com, a key limited to "Push new packages and package
    versions", glob `Hearth`.
 2. **Store it in 1Password:** vault `ci-hearth`, item `PowerShell Gallery`, field `credential`.
-   The `release` environment's variable `PSGALLERY_API_KEY_REF` holds the reference
+   The `psgallery` environment's variable `PSGALLERY_API_KEY_REF` holds the reference
    (`op://ci-hearth/PowerShell Gallery/credential`), so moving the item changes no code.
 3. **Service account:** read-only access to `ci-hearth` and nothing else. Its token is the secret
-   `OP_SERVICE_ACCOUNT_TOKEN` of the `release` environment:
-   `gh secret set OP_SERVICE_ACCOUNT_TOKEN --env release --repo emilywilder/hearth`.
+   `OP_SERVICE_ACCOUNT_TOKEN` of the `psgallery` environment:
+   `gh secret set OP_SERVICE_ACCOUNT_TOKEN --env psgallery --repo emilywilder/hearth`.
    gh asks for the value without showing it. It never goes through the chat.
 
 The publish job loads the key with `1password/load-secrets-action` as a step output, which GitHub
 masks in the log, and passes it only to the publish step. Like every action in the workflows, it
-is pinned to a commit (Dependabot updates the pins). Only the `release` environment, which
+is pinned to a commit (Dependabot updates the pins). Only the `psgallery` environment, which
 needs your approval and a `v*` tag, gets the token. Rotating the Gallery key means changing the
 1Password item only.
 
