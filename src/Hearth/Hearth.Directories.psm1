@@ -420,6 +420,9 @@ function Switch-Location {
 <#
 .SYNOPSIS
     Empties the directory stack, except for the current location.
+.DESCRIPTION
+    Afterwards the stack holds one entry, the current location, at index 0. If recording is on, it
+    goes on as before. Named directories are not touched.
 .EXAMPLE
     Clear-DirectoryStack
 #>

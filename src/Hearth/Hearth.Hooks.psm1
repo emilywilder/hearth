@@ -405,6 +405,11 @@ function Unregister-ShellHook {
 <#
 .SYNOPSIS
     Lists the registered hooks, in run order.
+.DESCRIPTION
+    One Hearth.ShellHook object per hook: its event, its place in the run order, its name, and
+    what it runs (a scriptblock, or the name of a command). Errors counts how often the hook has
+    failed since it was registered, and LastError holds the last failure. A failing hook doesn't
+    stop the others. To see whether an event is still wired to pwsh, use Get-ShellEvent.
 .PARAMETER Name
     Only hooks with these names; wildcards are allowed.
 .PARAMETER Event

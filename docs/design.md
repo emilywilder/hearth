@@ -33,7 +33,7 @@ Not a goal: running zsh scripts or syntax, zsh names, or matching zsh's behaviou
 | Paths | Manage PATH and any PATH-like variable (`PSModulePath`, …) as organized, ordered, named groups, with no duplicates (platform-aware comparison: case, trailing separators, normalization) |
 | Directory stack | A stack that records directory changes made by any command, with no duplicates, indexed access, and named directories (short names for long paths) |
 | Prompt | A declarative, in-process, scriptable prompt: an escape/format language, a right prompt, exit status |
-| Repository info | Repository state (branch, action, staged/unstaged changes) as an object, with configurable formats |
+| Repository info | Repository state (branch, action, staged/unstaged changes) as an object, which the prompt formats |
 
 ## Rules
 

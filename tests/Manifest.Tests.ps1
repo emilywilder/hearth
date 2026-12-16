@@ -55,3 +55,54 @@ Describe 'Hearth manifest' -Tag Unit {
         }
     }
 }
+
+Describe 'Hearth help' -Tag Unit {
+    BeforeDiscovery {
+        $data = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1)
+        $script:Commands = @($data.FunctionsToExport | ForEach-Object { @{ Name = $_ } })
+    }
+
+    BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1) -Force
+        $script:Common = @([Management.Automation.PSCmdlet]::CommonParameters) +
+            @([Management.Automation.PSCmdlet]::OptionalCommonParameters)
+    }
+
+    AfterAll {
+        Remove-Module Hearth -Force -ErrorAction Ignore
+    }
+
+    Context '<Name>' -ForEach $script:Commands {
+        BeforeAll {
+            $script:Help = Get-Help $Name -Full
+        }
+
+        It 'has a synopsis' {
+            # without comment-based help, Get-Help puts the syntax in the synopsis
+            $script:Help.Synopsis | Should -Not -BeNullOrEmpty
+            $script:Help.Synopsis.Trim() | Should -Not -BeLike "$Name *"
+        }
+
+        It 'has a description' {
+            ($script:Help.description | Out-String).Trim() | Should -Not -BeNullOrEmpty
+        }
+
+        It 'has an example' {
+            @($script:Help.examples.example).Count | Should -BeGreaterThan 0
+        }
+
+        It 'describes every parameter' {
+            $parameters = (Get-Command $Name).Parameters.Keys | Where-Object { $_ -notin $script:Common }
+            foreach ($parameter in $parameters) {
+                $text = $script:Help.parameters.parameter.Where({ $_.name -eq $parameter }, 'First')
+                ($text.description | Out-String).Trim() | Should -Not -BeNullOrEmpty -Because "-$parameter needs a .PARAMETER entry"
+            }
+        }
+    }
+
+    It 'has an about_Hearth topic' {
+        $topic = Get-Help about_Hearth
+        ($topic | Out-String) | Should -Match 'about_Hearth'
+        ($topic | Out-String) | Should -Match 'Get-Repository'
+    }
+}

@@ -349,6 +349,14 @@ function ConvertTo-ColorSequence([string]$Color, [bool]$Background) {
     or #RRGGBB.
 .PARAMETER Background
     The background colour, in the same forms.
+.PARAMETER Bold
+    Bold text.
+.PARAMETER Italic
+    Italic text. Not every terminal shows it.
+.PARAMETER Underline
+    Underlined text.
+.PARAMETER Reverse
+    Swaps the text and background colours.
 .EXAMPLE
     Format-PromptText $_.ShortPath -Foreground Green -Bold
 .EXAMPLE
