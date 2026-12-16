@@ -8,6 +8,10 @@ on:
   push:
     tags: ['v*']
 
+# The default for every job; publish asks for more below.
+permissions:
+  contents: read
+
 jobs:
   test:
     uses: ./.github/workflows/test.yml
