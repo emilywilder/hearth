@@ -159,6 +159,22 @@ Release steps:
 3. `git tag v0.1.0-preview1`.
 4. Push the commit and the tag.
 
+### Repository settings (added 2026-12-16)
+
+Set in GitHub, not in files:
+
+- **SHA pinning required** (Actions settings): a workflow that uses an action by tag or branch
+  instead of a full commit SHA doesn't run.
+- **Ruleset "release tags"**: a `v*` tag can't be deleted, moved or force-updated, by anyone
+  (no bypass). A published version always points at the code it was built from.
+- **Immutable releases**: once a GitHub release is published, its assets (`.nupkg` and
+  `.sha256`) can't be changed. `gh release create` uploads the files to a draft and publishes it
+  after that, so the release job works unchanged.
+
+**When a release run fails**, the tag stays where it is:
+- if the problem was temporary (a network error, a runner), re-run the failed jobs;
+- otherwise fix it and release the next version (`v0.1.0-preview2`).
+
 **"Unlisted at first":** the Gallery can't publish an unlisted package; unlisting is done by hand
 on the website after a publish. A prerelease gets the same effect: `Install-PSResource Hearth`
 without `-Prerelease` doesn't find it. So: prereleases until 0.1.0.
