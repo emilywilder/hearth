@@ -137,8 +137,8 @@ service account that can read one vault. All of this is set up by you:
    gh asks for the value without showing it. It never goes through the chat.
 
 The publish job loads the key with `1password/load-secrets-action` as a step output, which GitHub
-masks in the log, and passes it only to the publish step. The action is pinned to a commit
-(Dependabot updates the pin), because it handles the token. Only the `release` environment, which
+masks in the log, and passes it only to the publish step. Like every action in the workflows, it
+is pinned to a commit (Dependabot updates the pins). Only the `release` environment, which
 needs your approval and a `v*` tag, gets the token. Rotating the Gallery key means changing the
 1Password item only.
 
