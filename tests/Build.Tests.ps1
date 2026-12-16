@@ -55,14 +55,22 @@ Describe 'Build-Package.ps1' -Tag Integration {
         # the same file goes in and comes out, so its attestation holds for the download
         $feed = New-Item -ItemType Directory (Join-Path $TestDrive feed)
         $download = New-Item -ItemType Directory (Join-Path $TestDrive download)
+        # In a child pwsh: PSResourceGet keeps the feed's .nupkg open in the process that used it,
+        # and on Windows TestDrive can't be deleted afterwards (the container then fails).
         $name = "HearthBuildTest$PID"
-        Register-PSResourceRepository -Name $name -Uri $feed.FullName -Trusted
-        try {
-            Publish-PSResource -NupkgPath $package.FullName -Repository $name
-            Save-PSResource Hearth -Repository $name -Prerelease -AsNupkg -Path $download.FullName -TrustRepository
-        } finally {
-            Unregister-PSResourceRepository -Name $name
-        }
+        $command = @"
+`$ErrorActionPreference = 'Stop'
+Register-PSResourceRepository -Name '$name' -Uri '$($feed.FullName)' -Trusted
+try {
+    Publish-PSResource -NupkgPath '$($package.FullName)' -Repository '$name'
+    Save-PSResource Hearth -Repository '$name' -Prerelease -AsNupkg -Path '$($download.FullName)' -TrustRepository
+} finally {
+    Unregister-PSResourceRepository -Name '$name'
+}
+"@
+        $pwsh = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+        & $pwsh -NoProfile -NoLogo -NonInteractive -Command $command
+        $LASTEXITCODE | Should -Be 0
         $saved = Get-ChildItem $download.FullName -Filter *.nupkg
         (Get-FileHash $saved.FullName).Hash | Should -Be (Get-FileHash $package.FullName).Hash
     }
