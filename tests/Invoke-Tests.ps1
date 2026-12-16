@@ -27,14 +27,25 @@ param(
 )
 
 if (-not $env:HEARTH_TESTS_ISOLATED) {
-    $env:HEARTH_TESTS_ISOLATED = '1'
+    # The parameters go to the child as JSON: `pwsh -File` can't pass an array as one argument,
+    # so splatting `-Path a, b` gives the child `-Path a -Path b`.
+    $env:HEARTH_TESTS_ISOLATED = @{
+        Path = $Path; Tag = $Tag; ExcludeTag = $ExcludeTag; Output = $Output; CI = $CI.IsPresent
+    } | ConvertTo-Json -Compress
     try {
-        & ([Diagnostics.Process]::GetCurrentProcess().MainModule.FileName) -NoProfile -NoLogo -File $PSCommandPath @PSBoundParameters
+        & ([Diagnostics.Process]::GetCurrentProcess().MainModule.FileName) -NoProfile -NoLogo -File $PSCommandPath
     } finally {
         $env:HEARTH_TESTS_ISOLATED = $null
     }
     exit $LASTEXITCODE
 }
+
+$parameters = $env:HEARTH_TESTS_ISOLATED | ConvertFrom-Json
+$Path = [string[]]$parameters.Path
+$Tag = [string[]]$parameters.Tag
+$ExcludeTag = [string[]]$parameters.ExcludeTag
+$Output = $parameters.Output
+$CI = [bool]$parameters.CI
 
 Import-Module Pester -MinimumVersion 6.3.0 -ErrorAction Stop
 
