@@ -1,11 +1,11 @@
 # Spec: Linting
 
-Status: approved 2026-12-16.
+Status: approved 2026-12-16. CI step added 2026-12-16.
 
 ## Goal
 
-Check the code with PSScriptAnalyzer from the repository, by hand: `just lint`. Not in CI yet.
-Once the rule set has settled, a later change can add it to `test.yml`.
+Check the code with PSScriptAnalyzer: by hand with `just lint`, and in CI as the `lint` job of
+`test.yml`.
 
 ## What runs
 
@@ -26,7 +26,21 @@ Once the rule set has settled, a later change can add it to `test.yml`.
 - `just lint` shows all three severities. Information findings (today
   `PSAvoidUsingPositionalParameters`, e.g. `Join-Path $a $b`, and `PSUseOutputTypeCorrectly`)
   are shown but don't fail the run.
-- `-CI` leaves Information out, for the CI step a later change adds: there it would be noise.
+- `-CI` leaves Information out (in CI it would be noise) and writes a GitHub Actions annotation
+  (`::warning file=…,line=…,title=<rule>::<message>`) for each finding, so it shows on the line
+  in the run and in a pull request's diff.
+
+## CI
+
+A `lint` job in `test.yml`, beside the Pester matrix:
+
+- ubuntu only: PSScriptAnalyzer gives the same findings on every system;
+- installs PSScriptAnalyzer `[1.25.0,2.0.0)` (fixes within 1.x; a new major version waits for a
+  deliberate update), then runs `./build/Invoke-Lint.ps1 -CI`;
+- same hardening as the other jobs: pinned checkout without saved credentials, a time limit
+  (10 minutes).
+
+`publish.yml` calls `test.yml`, so a release also needs a clean lint.
 
 ## Rules
 
@@ -71,7 +85,7 @@ same.
 
 ## Not included
 
-- **CI.** Later, as its own change: `./build/Invoke-Lint.ps1 -CI` in `test.yml` (one OS is enough).
 - **Formatting rules** (`PSPlaceOpenBrace`, `PSUseConsistentIndentation`,
   `PSUseConsistentWhitespace`...). Off by default; turning them on would touch most files.
-- **A Pester test that runs the linter.** It would put linting in CI through the back door.
+- **A Pester test that runs the linter.** The `lint` job does that job, once instead of on three
+  systems.

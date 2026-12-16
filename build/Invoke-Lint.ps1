@@ -4,7 +4,8 @@
     Checks the code with PSScriptAnalyzer, using PSScriptAnalyzerSettings.psd1 at the root.
 .DESCRIPTION
     Prints each finding as `file:line Severity Rule: message` and exits 1 if any is a warning or
-    an error. Information findings are shown too but don't fail the run; -CI leaves them out.
+    an error. Information findings are shown too but don't fail the run. -CI (in test.yml) leaves
+    them out and adds a GitHub Actions annotation for each finding.
 
     Files under tests/ are checked with two more rules off: PSAvoidGlobalVars (the tests read
     globals that hooks and startup files set) and PSUseDeclaredVarsMoreThanAssignments (a
@@ -43,6 +44,11 @@ $findings = foreach ($file in $files) {
 foreach ($finding in $findings) {
     $file = [IO.Path]::GetRelativePath($root, $finding.ScriptPath)
     '{0}:{1} {2} {3}: {4}' -f $file, $finding.Line, $finding.Severity, $finding.RuleName, $finding.Message
+    if ($CI) {
+        # A GitHub Actions annotation, shown on the line in the run and in a pull request's diff
+        '::{0} file={1},line={2},title={3}::{4}' -f $finding.Severity.ToString().ToLowerInvariant(),
+            $file.Replace('\', '/'), $finding.Line, $finding.RuleName, ($finding.Message -replace '\r?\n', ' ')
+    }
 }
 $failing = @($findings | Where-Object Severity -ne 'Information').Count
 $information = @($findings).Count - $failing
