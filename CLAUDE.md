@@ -16,7 +16,8 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
 - `build/Invoke-Lint.ps1`: PSScriptAnalyzer 1.25+ over `src`, `tests`, `build`, with
   `PSScriptAnalyzerSettings.psd1`.
-- `.github/workflows/test.yml`: lint (ubuntu) and Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
+- `.github/workflows/test.yml`: lint (ubuntu) and Pester on Windows, Linux, macOS, plus
+  ubuntu with pwsh 7.4 (the minimum; pinned version and hash, updated by hand). `publish.yml`: on a `v*` tag,
   runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `psgallery`;
   the API key comes from 1Password: the environment's variable `PSGALLERY_API_KEY_REF` holds its
   `op://` reference, and its secret `OP_SERVICE_ACCOUNT_TOKEN` the service account token), then

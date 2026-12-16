@@ -97,7 +97,10 @@ The manifest's `ReleaseNotes` points to the file, so it isn't copied there.
 The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
 
 1. **Tests:** `test.yml` gains `workflow_call`, and the publish workflow calls it, so the same
-   three-OS test matrix must pass, and since 2026-12-16 the lint job too (see `Lint.md`).
+   three-OS test matrix must pass, and since 2026-12-16 the lint job too (see `Lint.md`) and a
+   fourth Pester run on ubuntu with pwsh 7.4, the manifest's minimum. The runners only have the
+   newest pwsh, so that run downloads a pinned 7.4 release and checks it against the SHA-256
+   hash in the workflow. Dependabot doesn't update that pin; it is changed by hand.
 2. **Publish job** (ubuntu, GitHub environment `psgallery`, named `release` until 2026-12-16):
    - check that the 1Password secret and variable are set (see "API key"), before anything is
      built or attested;
