@@ -36,11 +36,15 @@ The order goes from fewest dependencies to most, and each feature is useful on i
     order, with built-in `Added` (changes by other tools, with a warning) and `Default`;
     duplicates removed by the platform's comparison rules; add/remove/move entries and groups;
     missing directories reported; `-WhatIf`.
-1.4 **Directory stack**: recorded through the LocationChanged hook, so built-in `cd` and
-    `Set-Location` both work; no duplicates; indexed get/jump; named directories.
+1.4 **Named directories**: short names for directories that are also drives (`cd src:\x`), and
+    the short form of a path (`~`, `name:`) used by the prompt and the directory stack.
+    Spec: `specs/DirectoryStack.md`.
 1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;
-    uses named directories for path display and Hooks for Prompting.
-1.6 **VCS info**: a typed repository-state object, formats, git backend.
+    uses named directories for path display, and calls `Invoke-ShellEvent Prompting`.
+1.6 **Directory stack**: recorded at each prompt through the Prompting event, so built-in `cd`
+    and `Set-Location` both work; no duplicates; indexed get/jump. After Prompt, which makes
+    Prompting fire. Spec: `specs/DirectoryStack.md`.
+1.7 **VCS info**: a typed repository-state object, formats, git backend.
 
 ## Phase 2: 0.1 release
 
