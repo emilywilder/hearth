@@ -7,7 +7,10 @@ BeforeAll {
     $script:SavedShellLevel = $env:SHLVL
 
     # Writes a startup folder: Name -> file content
-    function New-StartupFolder([hashtable]$Files) {
+    function New-StartupFolder {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper')]
+        param([hashtable]$Files)
         $folder = Join-Path $TestDrive ([guid]::NewGuid())
         $null = New-Item -ItemType Directory $folder
         foreach ($name in $Files.Keys) { Set-Content -LiteralPath (Join-Path $folder "$name.ps1") $Files[$name] }
@@ -15,7 +18,10 @@ BeforeAll {
     }
 
     # Every phase file logs its name to $global:StartupLog
-    function New-LoggingFolder([string[]]$Phases = @('All', 'Login', 'Interactive', 'Exit')) {
+    function New-LoggingFolder {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper')]
+        param([string[]]$Phases = @('All', 'Login', 'Interactive', 'Exit'))
         $files = @{}
         foreach ($phase in $Phases) { $files[$phase] = "`$global:StartupLog.Add('$phase')" }
         New-StartupFolder $files

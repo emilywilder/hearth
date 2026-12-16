@@ -20,7 +20,10 @@ BeforeAll {
     }
 
     # A new repository with one commit on main, in a new folder under TestDrive
-    function New-TestRepository([string]$Name) {
+    function New-TestRepository {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper')]
+        param([string]$Name)
         $path = Join-Path $TestDrive $Name
         if (Test-Path $path) { throw "test repository '$Name' exists already" }
         git init -q -b main $path | Out-Null

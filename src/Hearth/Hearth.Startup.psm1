@@ -78,6 +78,9 @@ function Get-ShellLevel {
 
 # Adds one to $env:SHLVL, once per process. Returns the level.
 function Update-ShellLevel {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param()
     if (-not [AppContext]::GetData($script:ShellLevelMarker)) {
         $env:SHLVL = (Get-ShellLevel) + 1
         [AppContext]::SetData($script:ShellLevelMarker, $true)
@@ -85,7 +88,10 @@ function Update-ShellLevel {
     Get-ShellLevel
 }
 
-function New-StartupFile([string]$Phase, [string]$Path, [string]$Status, [hashtable]$Run) {
+function New-StartupFile {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([string]$Phase, [string]$Path, [string]$Status, [hashtable]$Run)
     [pscustomobject]@{
         PSTypeName  = 'Hearth.StartupFile'
         Phase       = $Phase
@@ -101,7 +107,10 @@ function New-StartupFile([string]$Phase, [string]$Path, [string]$Status, [hashta
 
 # The error that reports a file stopped by $Record: the shown position would be the caller's, so
 # the message starts with the file and line
-function New-StartupError([Management.Automation.ErrorRecord]$Record, [string]$Path) {
+function New-StartupError {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([Management.Automation.ErrorRecord]$Record, [string]$Path)
     $at = [IO.Path]::GetFileName($Path)
     if ($Record.InvocationInfo -and $Record.InvocationInfo.ScriptName -eq $Path) {
         $at += ":$($Record.InvocationInfo.ScriptLineNumber)"

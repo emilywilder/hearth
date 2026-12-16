@@ -23,7 +23,10 @@ $script:States = [Collections.Generic.Dictionary[string, psobject]]::new(
     $IsWindows ? [StringComparer]::OrdinalIgnoreCase : [StringComparer]::Ordinal)
 
 # The comparison key of an entry: the platform's idea of "the same directory"
-function Get-PathKey([string]$Entry) {
+function Get-PathKey {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A path GetFullPath rejects is used as given')]
+    param([string]$Entry)
     $path = $IsWindows ? $Entry.Replace('/', '\') : $Entry
     if ([IO.Path]::IsPathFullyQualified($path)) {
         try { $path = [IO.Path]::GetFullPath($path) } catch { }
@@ -41,9 +44,17 @@ function Split-PathValue([string]$Value) {
 }
 
 # The comma keeps the pipeline from unrolling the (empty) set into nothing
-function New-KeySet { , [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal) }
+function New-KeySet {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param()
+    , [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+}
 
-function New-PathGroupState([string]$Name, $Entries) {
+function New-PathGroupState {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([string]$Name, $Entries)
     $list = [Collections.Generic.List[string]]::new()
     foreach ($entry in $Entries) { $list.Add($entry) }
     [pscustomobject]@{ Name = $Name; Entries = $list }
@@ -115,7 +126,10 @@ function Find-PathEntryGroup($Layout, [string]$Key) {
 }
 
 # Takes an entry out of every group; returns whether it was in one
-function Remove-PathKey($Layout, [string]$Key) {
+function Remove-PathKey {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param($Layout, [string]$Key)
     $found = $false
     foreach ($group in $Layout.Groups) {
         for ($i = $group.Entries.Count - 1; $i -ge 0; $i--) {
@@ -225,8 +239,11 @@ function Write-PathEntryResult([string]$Variable, $Keys) {
 }
 
 # Stops the command (not the caller's script, as throw would)
-function Stop-PathCommand([Management.Automation.PSCmdlet]$Cmdlet, [Exception]$Exception, [string]$Id,
-    [Management.Automation.ErrorCategory]$Category, $Target) {
+function Stop-PathCommand {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([Management.Automation.PSCmdlet]$Cmdlet, [Exception]$Exception, [string]$Id,
+        [Management.Automation.ErrorCategory]$Category, $Target)
     $Cmdlet.ThrowTerminatingError([Management.Automation.ErrorRecord]::new($Exception, $Id, $Category, $Target))
 }
 

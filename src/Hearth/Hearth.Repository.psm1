@@ -39,8 +39,11 @@ $script:ActionText = @{
     CherryPick = 'cherry-pick'; Revert = 'revert'; Bisect = 'bisect'
 }
 
-function New-RepositoryError([string]$Message, [string]$Id, [Management.Automation.ErrorCategory]$Category, $Target,
-    [type]$Type = [InvalidOperationException]) {
+function New-RepositoryError {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Private helper: -WhatIf belongs on the exported commands')]
+    param([string]$Message, [string]$Id, [Management.Automation.ErrorCategory]$Category, $Target,
+        [type]$Type = [InvalidOperationException])
     [Management.Automation.ErrorRecord]::new($Type::new($Message), $Id, $Category, $Target)
 }
 
