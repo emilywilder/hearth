@@ -34,7 +34,8 @@ Named directories give long paths short names that work with `cd` and show up in
 - **Size.** At most `-Size` entries (default 20, the same as pwsh's `cd -` history); the oldest
   go first.
 - **Only the file system.** Locations in other providers (`HKCU:\`, `Env:`, `Cert:\`) are not
-  recorded (decision 4). pwsh's own `cd -` still covers them.
+  recorded (decision 4). pwsh's own `cd -` still covers them. While you are in one, entry 0 is
+  the last directory recorded.
 - **Missing directories** are dropped when the stack is read: a deleted directory can't be
   entered, so there's no point listing it.
 - **State is per process.** The stack lives in the module. A child shell starts with an empty
@@ -65,9 +66,10 @@ Disable-DirectoryStack
   it again only changes `-Size`.
 - **Disable** stops recording and keeps the entries.
 - Neither command changes the location or pwsh's own history and location stack.
-- When `Get-ShellEvent Prompting` says no prompt calls `Invoke-ShellEvent Prompting` yet, Enable
-  warns, so the stack doesn't silently stay empty. (At startup the prompt hasn't run yet, so the
-  warning names the call to add rather than claiming it is missing.)
+- When no prompt has called `Invoke-ShellEvent Prompting` yet, and the current prompt function is
+  neither the Hearth prompt nor one whose text calls it, Enable warns, so the stack doesn't
+  silently stay empty. (At startup the prompt hasn't run yet, so the warning names the call to
+  add rather than claiming it is missing.)
 
 ### Get-DirectoryStack
 

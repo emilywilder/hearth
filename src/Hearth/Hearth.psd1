@@ -21,6 +21,7 @@
         'Get-PathEntry', 'Add-PathEntry', 'Remove-PathEntry', 'Move-PathEntry'
         'Get-PathGroup', 'Set-PathGroup', 'Move-PathGroup', 'Remove-PathGroup'
         # Directories
+        'Enable-DirectoryStack', 'Disable-DirectoryStack', 'Get-DirectoryStack', 'Switch-Location', 'Clear-DirectoryStack'
         'Get-NamedDirectory', 'Set-NamedDirectory', 'Remove-NamedDirectory', 'ConvertTo-ShortPath'
         # Prompt
         'Enable-Prompt', 'Disable-Prompt', 'Get-Prompt', 'Get-PromptContext', 'Format-PromptText'

@@ -127,6 +127,26 @@
       </TableControl>
     </View>
     <View>
+      <Name>Hearth.DirectoryStackEntry</Name>
+      <ViewSelectedBy>
+        <TypeName>Hearth.DirectoryStackEntry</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Index</Label><Width>5</Width><Alignment>Right</Alignment></TableColumnHeader>
+          <TableColumnHeader><Label>Path</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Index</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>ShortPath</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
       <Name>Hearth.NamedDirectory</Name>
       <ViewSelectedBy>
         <TypeName>Hearth.NamedDirectory</TypeName>

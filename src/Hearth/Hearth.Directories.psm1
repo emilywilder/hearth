@@ -1,6 +1,11 @@
 # Hearth.Directories
-# :: Named directories (short names that are also PowerShell drives) and the short form of a path.
-# :: The directory stack joins this module later (plan 1.6). Spec: docs/specs/DirectoryStack.md.
+# :: The directory stack, named directories (short names that are also PowerShell drives) and the
+# :: short form of a path. Spec: docs/specs/DirectoryStack.md.
+#
+# Directory stack
+# :: A Prompting hook (Hooks) records the file system directory each prompt is in: most recent
+# :: first, each directory once, at most $script:StackSize. Reading puts the current location on
+# :: top and drops directories that no longer exist, so entry 0 is always where you are.
 #
 # Named directories
 # :: Each name is a global FileSystem drive with the directory as its root, so `cd src:\x`, tab
@@ -20,6 +25,12 @@
 
 # Name -> full path of the directory
 $script:NamedDirectories = [Collections.Generic.SortedDictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
+
+# The recorded directories (normal paths), most recent first
+$script:Stack = [Collections.Generic.List[string]]::new()
+$script:StackSize = 20
+$script:StackHookName = 'DirectoryStack'
+$script:StackHook = { Add-StackEntry (Get-CurrentDirectory) }
 
 # A path as the platform writes it: / as \ on Windows, . and .. resolved, no trailing separator
 # except on a root. Same rules as Get-PathKey in Hearth.Paths.psm1, without the case folding.
@@ -78,6 +89,71 @@ function Remove-NamedDrive([string]$Name) {
     $location = Get-Location
     if ($location.Drive -and $location.Drive.Name -eq $Name) { Set-Location -LiteralPath $location.ProviderPath }
     Remove-PSDrive -Name $Name -Scope Global -Force -ErrorAction Ignore
+}
+
+# The current location as a normal path, or $null outside the file system. The provider path, so
+# src:\hearth and the full path are the same directory.
+function Get-CurrentDirectory {
+    $location = $ExecutionContext.SessionState.Path.CurrentLocation
+    if ($location.Provider.Name -eq 'FileSystem') { Get-NormalPath $location.ProviderPath }
+}
+
+function Get-StackIndex([string]$Path) {
+    $key = Get-DirectoryKey $Path
+    for ($i = 0; $i -lt $script:Stack.Count; $i++) {
+        if ((Get-DirectoryKey $script:Stack[$i]) -ceq $key) { return $i }
+    }
+    -1
+}
+
+function Limit-Stack {
+    if ($script:Stack.Count -gt $script:StackSize) {
+        $script:Stack.RemoveRange($script:StackSize, $script:Stack.Count - $script:StackSize)
+    }
+}
+
+# Puts a directory on top, moving it there when it is already in the stack
+function Add-StackEntry([string]$Path) {
+    if (-not $Path) { return }
+    $index = Get-StackIndex $Path
+    if ($index -eq 0) { return }
+    if ($index -gt 0) { $script:Stack.RemoveAt($index) }
+    $script:Stack.Insert(0, $Path)
+    Limit-Stack
+}
+
+# The entries as Get-DirectoryStack lists them: the current location on top, then the recorded
+# directories that still exist (missing ones are dropped for good)
+function Get-StackEntry {
+    $script:Stack.RemoveAll({ param($p) -not [IO.Directory]::Exists($p) }) > $null
+    $current = Get-CurrentDirectory
+    $paths = [Collections.Generic.List[string]]::new($script:Stack)
+    if ($current) {
+        $key = Get-DirectoryKey $current
+        $paths.RemoveAll({ param($p) (Get-DirectoryKey $p) -ceq $key }) > $null
+        $paths.Insert(0, $current)
+    }
+    $count = [Math]::Min($paths.Count, $script:StackSize)
+    for ($i = 0; $i -lt $count; $i++) {
+        [pscustomobject]@{
+            PSTypeName = 'Hearth.DirectoryStackEntry'
+            Index      = $i
+            Path       = $paths[$i]
+            ShortPath  = ConvertTo-ShortPath -Path $paths[$i]
+        }
+    }
+}
+
+# Whether the prompt function looks like it runs the Prompting event: it ran already, or it is
+# Hearth's, or its text calls Invoke-ShellEvent. At startup it hasn't run yet.
+function Test-PromptRecords {
+    $me = $ExecutionContext.SessionState.Module
+    $root = (Get-Module).Where({ $_.NestedModules -contains $me }, 'First')
+    $hooks = $root ? $root[0].NestedModules.Where({ $_.Name -eq 'Hearth.Hooks' }, 'First') : $null
+    if ($hooks -and (& $hooks[0] { $script:PromptingCalled })) { return $true }
+    $prompt = $ExecutionContext.InvokeCommand.GetCommand('prompt', 'Function')
+    if (-not $prompt) { return $false }
+    $prompt.ScriptBlock.Module.Name -like 'Hearth*' -or $prompt.Definition -match '\bInvoke-ShellEvent\b'
 }
 
 <#
@@ -241,9 +317,127 @@ function ConvertTo-ShortPath {
     }
 }
 
-# Remove-Module: the drives this module made go with it
+<#
+.SYNOPSIS
+    Starts recording the directory stack.
+.DESCRIPTION
+    Registers a Prompting hook named DirectoryStack (see Register-ShellHook) that records the
+    directory each prompt is in, and records the current location. The command for a startup
+    file: running it again only changes -Size. The prompt function must call
+    Invoke-ShellEvent Prompting; the Hearth prompt (Enable-Prompt) does. When the current prompt
+    function doesn't look like it does, this warns.
+.PARAMETER Size
+    The most entries kept; the oldest go first. Default 20.
+.EXAMPLE
+    Enable-DirectoryStack
+#>
+function Enable-DirectoryStack {
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, [int]::MaxValue)][int]$Size = 20
+    )
+    $script:StackSize = $Size
+    Limit-Stack
+    Register-ShellHook Prompting -Name $script:StackHookName -Action $script:StackHook
+    Add-StackEntry (Get-CurrentDirectory)
+    if (-not (Test-PromptRecords)) {
+        $PSCmdlet.WriteWarning('The directory stack records at each prompt: the prompt function must call Invoke-ShellEvent Prompting (Enable-Prompt sets up one that does).')
+    }
+}
+
+<#
+.SYNOPSIS
+    Stops recording the directory stack.
+.DESCRIPTION
+    The entries stay, and Get-DirectoryStack and Switch-Location still work.
+.EXAMPLE
+    Disable-DirectoryStack
+#>
+function Disable-DirectoryStack {
+    [CmdletBinding()]
+    param()
+    Unregister-ShellHook $script:StackHookName -Event Prompting -ErrorAction Ignore
+}
+
+<#
+.SYNOPSIS
+    Lists the directory stack, most recent first.
+.DESCRIPTION
+    Returns one Hearth.DirectoryStackEntry (Index, Path, ShortPath) per entry. Entry 0 is the
+    current location, entry 1 where you were before it. Directories that no longer exist are
+    dropped. Works while recording is off too.
+.PARAMETER Index
+    Only these entries. An index past the end is an error that doesn't stop the others.
+.EXAMPLE
+    Get-DirectoryStack
+.EXAMPLE
+    Get-DirectoryStack | Where-Object Path -like '*hearth*' | Select-Object -First 1 | Set-Location
+#>
+function Get-DirectoryStack {
+    [CmdletBinding()]
+    [OutputType('Hearth.DirectoryStackEntry')]
+    param(
+        [Parameter(Position = 0)][ValidateRange(0, [int]::MaxValue)][int[]]$Index
+    )
+    $entries = @(Get-StackEntry)
+    if (-not $PSBoundParameters.ContainsKey('Index')) { return $entries }
+    foreach ($i in $Index) {
+        if ($i -lt $entries.Count) { $entries[$i]; continue }
+        $PSCmdlet.WriteError((New-DirectoryError "No directory stack entry $i (the stack has $($entries.Count))" 'DirectoryStackIndexNotFound' ObjectNotFound $i ([Management.Automation.ItemNotFoundException])))
+    }
+}
+
+<#
+.SYNOPSIS
+    Goes to an entry of the directory stack.
+.DESCRIPTION
+    Goes there with Set-Location, so LocationChanged hooks run. At the next prompt the entry moves
+    to the top and the directory you left becomes entry 1, so Switch-Location twice goes back and
+    forth, like cd -. Switch-Location 0 stays where you are.
+.PARAMETER Index
+    The entry, as Get-DirectoryStack numbers it. Default 1, where you were before.
+.EXAMPLE
+    Switch-Location
+.EXAMPLE
+    Get-DirectoryStack 3 | Switch-Location
+#>
+function Switch-Location {
+    [CmdletBinding()]
+    param(
+        [Parameter(Position = 0, ValueFromPipelineByPropertyName)][ValidateRange(0, [int]::MaxValue)][int]$Index = 1
+    )
+    process {
+        $entries = @(Get-StackEntry)
+        if ($Index -ge $entries.Count) {
+            $PSCmdlet.WriteError((New-DirectoryError "No directory stack entry $Index (the stack has $($entries.Count))" 'DirectoryStackIndexNotFound' ObjectNotFound $Index ([Management.Automation.ItemNotFoundException])))
+            return
+        }
+        if ($Index -eq 0) { return }
+        Set-Location -LiteralPath $entries[$Index].Path
+    }
+}
+
+<#
+.SYNOPSIS
+    Empties the directory stack, except for the current location.
+.EXAMPLE
+    Clear-DirectoryStack
+#>
+function Clear-DirectoryStack {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+    param()
+    if (-not $PSCmdlet.ShouldProcess('directory stack', 'Clear')) { return }
+    $script:Stack.Clear()
+    Add-StackEntry (Get-CurrentDirectory)
+}
+
+# Remove-Module: the hook and the drives this module made go with it. Hooks may be removed first.
 $ExecutionContext.SessionState.Module.OnRemove = {
+    if ($ExecutionContext.InvokeCommand.GetCommand('Unregister-ShellHook', 'Function')) {
+        Unregister-ShellHook $script:StackHookName -Event Prompting -ErrorAction Ignore
+    }
     foreach ($name in @($script:NamedDirectories.Keys)) { Remove-NamedDrive $name }
 }
 
-Export-ModuleMember -Function Get-NamedDirectory, Set-NamedDirectory, Remove-NamedDirectory, ConvertTo-ShortPath
+Export-ModuleMember -Function Enable-DirectoryStack, Disable-DirectoryStack, Get-DirectoryStack, Switch-Location,
+    Clear-DirectoryStack, Get-NamedDirectory, Set-NamedDirectory, Remove-NamedDirectory, ConvertTo-ShortPath
