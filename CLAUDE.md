@@ -15,8 +15,9 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `docs/`: design, plan, and one spec per feature (`docs/specs/<Feature>.md`).
 - `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
 - `.github/workflows/test.yml`: Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
-  runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `release`,
-  secret `PSGALLERY_API_KEY`).
+  runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `release`;
+  the API key comes from 1Password, `op://ci-hearth/PowerShell Gallery/credential`, through the
+  service account token in secret `OP_SERVICE_ACCOUNT_TOKEN`).
 - `.github/dependabot.yml`: weekly, grouped updates of the workflow actions.
 
 ## Commands

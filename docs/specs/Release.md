@@ -103,6 +103,7 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
    - run `Build-Package.ps1 -Nupkg`;
    - attest the `.nupkg` (`actions/attest@v4`, SLSA build provenance; the job gets `id-token`,
      `attestations` and `artifact-metadata: write`);
+   - load the API key from 1Password (`1password/load-secrets-action`, see "API key");
    - `Publish-PSResource -NupkgPath <that file> -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
 
 ### Attestation (added 2026-12-16)
@@ -120,12 +121,25 @@ gh attestation verify ./Hearth.0.1.0-preview1.nupkg --repo emilywilder/hearth
 This holds only if the Gallery serves the uploaded bytes unchanged. A local file repository does;
 the Gallery is checked once, after the first publish.
 
-The API key is a secret of the `release` environment, set up by you:
+### API key (1Password since 2026-12-16)
+
+The Gallery API key lives in 1Password, not in GitHub. GitHub holds only the token of a 1Password
+service account that can read one vault. All of this is set up by you:
 
 1. **Create the key:** on powershellgallery.com, a key limited to "Push new packages and package
    versions", glob `Hearth`.
-2. **Store it:** `gh secret set PSGALLERY_API_KEY --env release --repo emilywilder/hearth`.
+2. **Store it in 1Password:** vault `ci-hearth`, item `PowerShell Gallery`, field `credential`
+   (`op://ci-hearth/PowerShell Gallery/credential`).
+3. **Service account:** read-only access to `ci-hearth` and nothing else. Its token is the secret
+   `OP_SERVICE_ACCOUNT_TOKEN` of the `release` environment:
+   `gh secret set OP_SERVICE_ACCOUNT_TOKEN --env release --repo emilywilder/hearth`.
    gh asks for the value without showing it. It never goes through the chat.
+
+The publish job loads the key with `1password/load-secrets-action` as a step output, which GitHub
+masks in the log, and passes it only to the publish step. The action is pinned to a commit
+(Dependabot updates the pin), because it handles the token. Only the `release` environment, which
+needs your approval and a `v*` tag, gets the token. Rotating the Gallery key means changing the
+1Password item only.
 
 Release steps:
 1. Update the manifest version and the changelog.
