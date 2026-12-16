@@ -18,7 +18,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string[]]$Path = @('src', 'tests', 'build' | ForEach-Object { Join-Path $PSScriptRoot .. $_ }),
+    [string[]]$Path = @('src', 'tests', 'build' | ForEach-Object { Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath $_ }),
     [switch]$CI
 )
 
@@ -28,7 +28,7 @@ if (-not (Import-Module PSScriptAnalyzer -MinimumVersion 1.25.0 -PassThru -Error
 }
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ..))
-$testsRoot = Join-Path $root tests ''
+$testsRoot = Join-Path -Path $root -ChildPath tests -AdditionalChildPath ''
 $settings = Import-PowerShellDataFile (Join-Path $root PSScriptAnalyzerSettings.psd1)
 $testSettings = $settings.Clone()
 $testSettings.ExcludeRules = @($settings.ExcludeRules) + 'PSAvoidGlobalVars', 'PSUseDeclaredVarsMoreThanAssignments'

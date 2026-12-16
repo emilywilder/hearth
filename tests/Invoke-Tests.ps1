@@ -57,7 +57,7 @@ $config.Filter.ExcludeTag = $ExcludeTag
 $config.Output.Verbosity = $Output
 $config.TestResult.Enabled = $true
 $config.TestResult.OutputFormat = 'NUnit3'
-$config.TestResult.OutputPath = Join-Path $PSScriptRoot results testResults.xml
+$config.TestResult.OutputPath = Join-Path -Path $PSScriptRoot -ChildPath results -AdditionalChildPath testResults.xml
 if ($CI) { $config.Output.CIFormat = 'GithubActions' }
 
 Invoke-Pester -Configuration $config

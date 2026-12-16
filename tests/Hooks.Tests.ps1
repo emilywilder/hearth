@@ -2,7 +2,7 @@
 # PSConsoleHostReadLine as a stub that returns a line.
 
 BeforeAll {
-    $script:Manifest = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+    $script:Manifest = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
     Import-Module PSReadLine
     $script:SavedHistoryHandler = (Get-PSReadLineOption).AddToHistoryHandler
     $script:SavedLocationAction = $ExecutionContext.InvokeCommand.LocationChangedAction

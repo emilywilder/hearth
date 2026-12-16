@@ -20,14 +20,14 @@
 [CmdletBinding(SupportsShouldProcess)]
 [OutputType([IO.DirectoryInfo], [IO.FileInfo])]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot .. out),
+    [string]$OutputPath = (Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath out),
     [string]$Version,
     [switch]$Nupkg
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$source = Join-Path $root src Hearth
+$source = Join-Path -Path $root -ChildPath src -AdditionalChildPath Hearth
 $manifest = Import-PowerShellDataFile -LiteralPath (Join-Path $source Hearth.psd1)
 $prerelease = $manifest.PrivateData.PSData.Prerelease
 $manifestVersion = $manifest.ModuleVersion + ($prerelease ? "-$prerelease" : '')

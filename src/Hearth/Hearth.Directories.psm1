@@ -79,11 +79,11 @@ function Resolve-DirectoryArgument([string]$Path, [Management.Automation.PSCmdle
     try {
         $resolved = $Cmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path, [ref]$provider, [ref]$drive)
     } catch {
-        $Cmdlet.WriteError((New-DirectoryError $_.Exception.Message 'PathNotResolved' InvalidArgument $Path))
+        $Cmdlet.WriteError((New-DirectoryError -Message $_.Exception.Message -Id 'PathNotResolved' -Category InvalidArgument -Target $Path))
         return
     }
     if ($provider.Name -ne 'FileSystem') {
-        $Cmdlet.WriteError((New-DirectoryError "'$Path' is not a file system path" 'PathNotResolved' InvalidArgument $Path))
+        $Cmdlet.WriteError((New-DirectoryError -Message "'$Path' is not a file system path" -Id 'PathNotResolved' -Category InvalidArgument -Target $Path))
         return
     }
     Get-NormalPath $resolved
@@ -196,7 +196,7 @@ function Get-NamedDirectory {
                 [pscustomobject]@{ PSTypeName = 'Hearth.NamedDirectory'; Name = $entry.Key; Path = $entry.Value }
             }
             if (-not $found -and -not $wild) {
-                $PSCmdlet.WriteError((New-DirectoryError "No named directory '$pattern'" 'NamedDirectoryNotFound' ObjectNotFound $pattern ([Management.Automation.ItemNotFoundException])))
+                $PSCmdlet.WriteError((New-DirectoryError -Message "No named directory '$pattern'" -Id 'NamedDirectoryNotFound' -Category ObjectNotFound -Target $pattern -Type ([Management.Automation.ItemNotFoundException])))
             }
         }
     }
@@ -227,19 +227,19 @@ function Set-NamedDirectory {
     )
     process {
         if ($Name -notmatch '^[A-Za-z_][A-Za-z0-9_-]*$') {
-            $PSCmdlet.WriteError((New-DirectoryError "'$Name' can't be a name: use letters, digits, _ and -, not starting with a digit or -" 'NamedDirectoryBadName' InvalidArgument $Name))
+            $PSCmdlet.WriteError((New-DirectoryError -Message "'$Name' can't be a name: use letters, digits, _ and -, not starting with a digit or -" -Id 'NamedDirectoryBadName' -Category InvalidArgument -Target $Name))
             return
         }
         $full = Resolve-DirectoryArgument $Path $PSCmdlet
         if ($null -eq $full) { return }
         if (-not [IO.Directory]::Exists($full)) {
-            $PSCmdlet.WriteError((New-DirectoryError "'$Path' is not a directory" 'NamedDirectoryNotDirectory' InvalidArgument $Path))
+            $PSCmdlet.WriteError((New-DirectoryError -Message "'$Path' is not a directory" -Id 'NamedDirectoryNotDirectory' -Category InvalidArgument -Target $Path))
             return
         }
         $ours = $script:NamedDirectories.ContainsKey($Name)
         $drive = Get-PSDrive -Name $Name -Scope Global -ErrorAction Ignore
         if ($drive -and -not $ours) {
-            $PSCmdlet.WriteError((New-DirectoryError "'$Name' is already a drive" 'NamedDirectoryDriveExists' ResourceExists $Name ([InvalidOperationException])))
+            $PSCmdlet.WriteError((New-DirectoryError -Message "'$Name' is already a drive" -Id 'NamedDirectoryDriveExists' -Category ResourceExists -Target $Name -Type ([InvalidOperationException])))
             return
         }
         if ($ours -and $drive -and (Get-DirectoryKey $script:NamedDirectories[$Name]) -ceq (Get-DirectoryKey $full)) { return }
@@ -270,7 +270,7 @@ function Remove-NamedDirectory {
     process {
         foreach ($item in $Name) {
             if (-not $script:NamedDirectories.ContainsKey($item)) {
-                $PSCmdlet.WriteError((New-DirectoryError "No named directory '$item'" 'NamedDirectoryNotFound' ObjectNotFound $item ([Management.Automation.ItemNotFoundException])))
+                $PSCmdlet.WriteError((New-DirectoryError -Message "No named directory '$item'" -Id 'NamedDirectoryNotFound' -Category ObjectNotFound -Target $item -Type ([Management.Automation.ItemNotFoundException])))
                 continue
             }
             if (-not $PSCmdlet.ShouldProcess($item, 'Remove named directory')) { continue }
@@ -392,7 +392,7 @@ function Get-DirectoryStack {
     if (-not $PSBoundParameters.ContainsKey('Index')) { return $entries }
     foreach ($i in $Index) {
         if ($i -lt $entries.Count) { $entries[$i]; continue }
-        $PSCmdlet.WriteError((New-DirectoryError "No directory stack entry $i (the stack has $($entries.Count))" 'DirectoryStackIndexNotFound' ObjectNotFound $i ([Management.Automation.ItemNotFoundException])))
+        $PSCmdlet.WriteError((New-DirectoryError -Message "No directory stack entry $i (the stack has $($entries.Count))" -Id 'DirectoryStackIndexNotFound' -Category ObjectNotFound -Target $i -Type ([Management.Automation.ItemNotFoundException])))
     }
 }
 
@@ -418,7 +418,7 @@ function Switch-Location {
     process {
         $entries = @(Get-StackEntry)
         if ($Index -ge $entries.Count) {
-            $PSCmdlet.WriteError((New-DirectoryError "No directory stack entry $Index (the stack has $($entries.Count))" 'DirectoryStackIndexNotFound' ObjectNotFound $Index ([Management.Automation.ItemNotFoundException])))
+            $PSCmdlet.WriteError((New-DirectoryError -Message "No directory stack entry $Index (the stack has $($entries.Count))" -Id 'DirectoryStackIndexNotFound' -Category ObjectNotFound -Target $Index -Type ([Management.Automation.ItemNotFoundException])))
             return
         }
         if ($Index -eq 0) { return }

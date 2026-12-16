@@ -108,7 +108,7 @@ function Get-RepositoryBranch([string]$GitPath, [string]$Directory, [string]$Git
     $head = [IO.File]::ReadAllText([IO.Path]::Combine($GitDir, 'HEAD')).Trim()
     if ($head -eq 'ref: refs/heads/.invalid') {
         # the reftable ref store keeps HEAD elsewhere
-        $result = Invoke-Git $GitPath $Directory 'symbolic-ref', '-q', 'HEAD'
+        $result = Invoke-Git -GitPath $GitPath -Directory $Directory -Arguments 'symbolic-ref', '-q', 'HEAD'
         $head = $result.ExitCode ? '' : "ref: $($result.Output.Trim())"
     }
     if ($head -like 'ref: *') {
@@ -127,9 +127,9 @@ function Get-RepositoryBranch([string]$GitPath, [string]$Directory, [string]$Git
 
 # Adds the counts and upstream from `git status --porcelain=v2 --branch -z`
 function Add-RepositoryStatus([pscustomobject]$Repository, [string]$GitPath, [string]$Directory, [Management.Automation.PSCmdlet]$Cmdlet) {
-    $result = Invoke-Git $GitPath $Directory 'status', '--porcelain=v2', '--branch', '-z', '--ignore-submodules=dirty'
+    $result = Invoke-Git -GitPath $GitPath -Directory $Directory -Arguments 'status', '--porcelain=v2', '--branch', '-z', '--ignore-submodules=dirty'
     if ($result.ExitCode) {
-        $Cmdlet.WriteError((New-RepositoryError "git status failed in '$($Repository.Root)': $($result.Error)" 'GitStatusFailed' ReadError $Repository.Root))
+        $Cmdlet.WriteError((New-RepositoryError -Message "git status failed in '$($Repository.Root)': $($result.Error)" -Id 'GitStatusFailed' -Category ReadError -Target $Repository.Root))
         return
     }
     $staged = $unstaged = $untracked = $conflicted = 0
@@ -175,18 +175,18 @@ function Get-RepositoryInfo([string]$Directory, [bool]$Status, [Management.Autom
 
     # Outside a repository git prints nothing; in .git or a bare repository, "false" for
     # --is-inside-work-tree and then fails; on a branch with no commits, all but the commit
-    $result = Invoke-Git $gitPath $Directory 'rev-parse', '--absolute-git-dir', '--is-inside-work-tree', '--show-toplevel', '--show-prefix', 'HEAD'
+    $result = Invoke-Git -GitPath $gitPath -Directory $Directory -Arguments 'rev-parse', '--absolute-git-dir', '--is-inside-work-tree', '--show-toplevel', '--show-prefix', 'HEAD'
     $lines = $result.Output.Split("`n").ForEach({ $_.TrimEnd("`r") })
     if (-not $lines[0] -or $lines.Count -lt 2 -or $lines[1] -ne 'true') { return }
     if ($lines.Count -lt 4) {
-        $Cmdlet.WriteError((New-RepositoryError "git failed in '$Directory': $($result.Error)" 'GitFailed' ReadError $Directory))
+        $Cmdlet.WriteError((New-RepositoryError -Message "git failed in '$Directory': $($result.Error)" -Id 'GitFailed' -Category ReadError -Target $Directory))
         return
     }
     $gitDir = ConvertFrom-GitPath $lines[0]
     $root = ConvertFrom-GitPath $lines[2]
     $prefix = $lines[3].TrimEnd('/')
     $commit = ($result.ExitCode -eq 0 -and $lines.Count -ge 5 -and $lines[4] -match '^[0-9a-f]{40,64}$') ? $lines[4] : $null
-    $head = Get-RepositoryBranch $gitPath $Directory $gitDir
+    $head = Get-RepositoryBranch -GitPath $gitPath -Directory $Directory -GitDir $gitDir
 
     $repository = [pscustomobject]@{
         PSTypeName   = 'Hearth.Repository'
@@ -208,7 +208,7 @@ function Get-RepositoryInfo([string]$Directory, [bool]$Status, [Management.Autom
         Behind       = $null
     }
     $repository.psobject.Members.Add([psscriptmethod]::new('ToString', { Get-RepositoryText $this }))
-    if ($Status) { Add-RepositoryStatus $repository $gitPath $Directory $Cmdlet }
+    if ($Status) { Add-RepositoryStatus -Repository $repository -GitPath $gitPath -Directory $Directory -Cmdlet $Cmdlet }
     $repository
 }
 
@@ -254,7 +254,7 @@ function Get-Repository {
     process {
         if (-not $LiteralPath) {
             $location = $ExecutionContext.SessionState.Path.CurrentLocation
-            if ($location.Provider.Name -eq 'FileSystem') { Get-RepositoryInfo $location.ProviderPath $Status $PSCmdlet }
+            if ($location.Provider.Name -eq 'FileSystem') { Get-RepositoryInfo -Directory $location.ProviderPath -Status $Status -Cmdlet $PSCmdlet }
             return
         }
         foreach ($path in $LiteralPath) {
@@ -263,16 +263,16 @@ function Get-Repository {
             try {
                 $resolved = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path, [ref]$provider, [ref]$drive)
             } catch {
-                $PSCmdlet.WriteError((New-RepositoryError $_.Exception.Message 'PathNotResolved' InvalidArgument $path ([ArgumentException])))
+                $PSCmdlet.WriteError((New-RepositoryError -Message $_.Exception.Message -Id 'PathNotResolved' -Category InvalidArgument -Target $path -Type ([ArgumentException])))
                 continue
             }
             if ($provider.Name -ne 'FileSystem') { continue }
             if ([IO.File]::Exists($resolved)) { $resolved = [IO.Path]::GetDirectoryName($resolved) }
             elseif (-not [IO.Directory]::Exists($resolved)) {
-                $PSCmdlet.WriteError((New-RepositoryError "Cannot find path '$path' because it does not exist." 'PathNotFound' ObjectNotFound $path ([Management.Automation.ItemNotFoundException])))
+                $PSCmdlet.WriteError((New-RepositoryError -Message "Cannot find path '$path' because it does not exist." -Id 'PathNotFound' -Category ObjectNotFound -Target $path -Type ([Management.Automation.ItemNotFoundException])))
                 continue
             }
-            Get-RepositoryInfo $resolved $Status $PSCmdlet
+            Get-RepositoryInfo -Directory $resolved -Status $Status -Cmdlet $PSCmdlet
         }
     }
 }

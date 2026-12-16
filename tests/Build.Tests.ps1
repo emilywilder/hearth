@@ -1,7 +1,7 @@
 Describe 'Build-Package.ps1' -Tag Integration {
     BeforeAll {
-        $script:Script = Join-Path $PSScriptRoot .. build Build-Package.ps1
-        $data = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1)
+        $script:Script = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath build, Build-Package.ps1
+        $data = Import-PowerShellDataFile -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1)
         $prerelease = $data.PrivateData.PSData.Prerelease
         $script:Version = $data.ModuleVersion + ($prerelease ? "-$prerelease" : '')
     }
@@ -10,25 +10,25 @@ Describe 'Build-Package.ps1' -Tag Integration {
         $out = Join-Path $TestDrive out
         $result = & $script:Script -OutputPath $out
         $result.FullName | Should -Be (Join-Path $out Hearth)
-        Join-Path $out Hearth LICENSE | Should -Exist
-        Join-Path $out Hearth Hearth.psd1 | Should -Exist
-        Join-Path $out Hearth en-US about_Hearth.help.txt | Should -Exist
-        { Test-ModuleManifest -Path (Join-Path $out Hearth Hearth.psd1) -ErrorAction Stop } | Should -Not -Throw
+        Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath LICENSE | Should -Exist
+        Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath Hearth.psd1 | Should -Exist
+        Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath en-US, about_Hearth.help.txt | Should -Exist
+        { Test-ModuleManifest -Path (Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath Hearth.psd1) -ErrorAction Stop } | Should -Not -Throw
     }
 
     It 'replaces an earlier build' {
         $out = Join-Path $TestDrive again
         $null = & $script:Script -OutputPath $out
-        Set-Content (Join-Path $out Hearth stale.txt) 'left over'
+        Set-Content (Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath stale.txt) 'left over'
         $null = & $script:Script -OutputPath $out
-        Join-Path $out Hearth stale.txt | Should -Not -Exist
+        Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath stale.txt | Should -Not -Exist
     }
 
     It 'builds a package that imports in a fresh pwsh' {
         $out = Join-Path $TestDrive fresh
         $null = & $script:Script -OutputPath $out
         $pwsh = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-        $command = "Import-Module '$(Join-Path $out Hearth Hearth.psd1)' -ErrorAction Stop; (Get-Command -Module Hearth).Count"
+        $command = "Import-Module '$(Join-Path -Path $out -ChildPath Hearth -AdditionalChildPath Hearth.psd1)' -ErrorAction Stop; (Get-Command -Module Hearth).Count"
         $count = & $pwsh -NoProfile -NoLogo -Command $command
         $LASTEXITCODE | Should -Be 0
         [int]$count | Should -BeGreaterThan 0

@@ -1,6 +1,6 @@
 Describe 'Hearth manifest' -Tag Unit {
     BeforeAll {
-        $script:ManifestPath = Join-Path $PSScriptRoot .. src Hearth Hearth.psd1
+        $script:ManifestPath = Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1
         $script:Data = Import-PowerShellDataFile -LiteralPath $script:ManifestPath
     }
 
@@ -70,12 +70,12 @@ Describe 'Hearth manifest' -Tag Unit {
 
 Describe 'Hearth help' -Tag Unit {
     BeforeDiscovery {
-        $data = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1)
+        $data = Import-PowerShellDataFile -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1)
         $script:Commands = @($data.FunctionsToExport | ForEach-Object { @{ Name = $_ } })
     }
 
     BeforeAll {
-        Import-Module (Join-Path $PSScriptRoot .. src Hearth Hearth.psd1) -Force
+        Import-Module (Join-Path -Path $PSScriptRoot -ChildPath .. -AdditionalChildPath src, Hearth, Hearth.psd1) -Force
         $script:Common = @([Management.Automation.PSCmdlet]::CommonParameters) +
             @([Management.Automation.PSCmdlet]::OptionalCommonParameters)
     }

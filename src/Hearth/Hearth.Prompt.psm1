@@ -145,11 +145,11 @@ function Get-PromptText([bool]$Succeeded) {
         Invoke-ShellEvent Prompting -Succeeded $Succeeded
         $context = New-PromptContext $Succeeded
         $left = $null
-        if ($script:Layout.Left) { $left = Invoke-PromptBlock Left $script:Layout.Left $context }
-        if ($null -eq $left) { $left = Invoke-PromptBlock Default $script:DefaultLeft $context }
-        $right = $script:Layout.Right ? (Invoke-PromptBlock Right $script:Layout.Right $context) : ''
+        if ($script:Layout.Left) { $left = Invoke-PromptBlock -Part Left -Block $script:Layout.Left -Context $context }
+        if ($null -eq $left) { $left = Invoke-PromptBlock -Part Default -Block $script:DefaultLeft -Context $context }
+        $right = $script:Layout.Right ? (Invoke-PromptBlock -Part Right -Block $script:Layout.Right -Context $context) : ''
         Set-PromptLineCount ([regex]::Matches($left, "`n").Count)
-        Join-PromptText $left $right $script:Layout.RightLine $script:Layout.RightIndent (Get-WindowWidth)
+        Join-PromptText -Left $left -Right $right -Line $script:Layout.RightLine -Indent $script:Layout.RightIndent -Width (Get-WindowWidth)
     } finally {
         if ($hadExit) { $global:LASTEXITCODE = $exitCode }
         elseif ($variables.Get('global:LASTEXITCODE')) { $variables.Remove('global:LASTEXITCODE') }

@@ -152,7 +152,7 @@ function Get-OrAddPathGroup($Layout, [string]$Name) {
     $index = Find-PathGroup $Layout $Name
     if ($index -ge 0) { return $Layout.Groups[$index] }
     $group = New-PathGroupState $Name @()
-    $Layout.Groups.Insert((Get-PathGroupIndex $Layout '' ''), $group)
+    $Layout.Groups.Insert((Get-PathGroupIndex -Layout $Layout -Before '' -After ''), $group)
     $group
 }
 
@@ -249,7 +249,7 @@ function Stop-PathCommand {
 
 function Assert-UserGroupName([Management.Automation.PSCmdlet]$Cmdlet, [string]$Name, [string]$Verb) {
     if ($Name -eq 'Added') {
-        Stop-PathCommand $Cmdlet ([ArgumentException]::new("$Verb ${Name}: Added holds what other tools put in the variable; use Move-PathEntry -Group Added")) 'BuiltInPathGroup' InvalidArgument $Name
+        Stop-PathCommand -Cmdlet $Cmdlet -Exception ([ArgumentException]::new("$Verb ${Name}: Added holds what other tools put in the variable; use Move-PathEntry -Group Added")) -Id 'BuiltInPathGroup' -Category InvalidArgument -Target $Name
     }
 }
 
@@ -257,10 +257,10 @@ function Assert-UserGroupName([Management.Automation.PSCmdlet]$Cmdlet, [string]$
 function Assert-PathGroupAnchor([Management.Automation.PSCmdlet]$Cmdlet, $Layout, [string]$Name, [string]$Anchor) {
     if (-not $Anchor) { return }
     if ($Anchor -eq $Name) {
-        Stop-PathCommand $Cmdlet ([ArgumentException]::new("${Name}: a group can't be placed next to itself")) 'PathGroupSelf' InvalidArgument $Name
+        Stop-PathCommand -Cmdlet $Cmdlet -Exception ([ArgumentException]::new("${Name}: a group can't be placed next to itself")) -Id 'PathGroupSelf' -Category InvalidArgument -Target $Name
     }
     if ((Find-PathGroup $Layout $Anchor) -lt 0) {
-        Stop-PathCommand $Cmdlet ([Management.Automation.ItemNotFoundException]::new("$($Layout.State.Name): no group named '$Anchor'")) 'PathGroupNotFound' ObjectNotFound $Anchor
+        Stop-PathCommand -Cmdlet $Cmdlet -Exception ([Management.Automation.ItemNotFoundException]::new("$($Layout.State.Name): no group named '$Anchor'")) -Id 'PathGroupNotFound' -Category ObjectNotFound -Target $Anchor
     }
 }
 
@@ -331,7 +331,7 @@ function Add-PathEntry {
         [switch]$PassThru
     )
     process {
-        Assert-UserGroupName $PSCmdlet $Group 'Add-PathEntry -Group'
+        Assert-UserGroupName -Cmdlet $PSCmdlet -Name $Group -Verb 'Add-PathEntry -Group'
         $layout = Get-PathLayout (Get-PathState $Variable)
         $target = $null
         $at = 0
@@ -540,9 +540,9 @@ function Set-PathGroup {
         [ValidatePattern('^[^=]+$')][string]$Variable = 'PATH',
         [switch]$PassThru
     )
-    Assert-UserGroupName $PSCmdlet $Name 'Set-PathGroup'
+    Assert-UserGroupName -Cmdlet $PSCmdlet -Name $Name -Verb 'Set-PathGroup'
     $layout = Get-PathLayout (Get-PathState $Variable)
-    Assert-PathGroupAnchor $PSCmdlet $layout $Name ($Before ? $Before : $After)
+    Assert-PathGroupAnchor -Cmdlet $PSCmdlet -Layout $layout -Name $Name -Anchor ($Before ? $Before : $After)
     $index = Find-PathGroup $layout $Name
     $group = $index -ge 0 ? $layout.Groups[$index] : (New-PathGroupState $Name @())
 
@@ -561,7 +561,7 @@ function Set-PathGroup {
     if (-not $PSCmdlet.ShouldProcess($Variable, "$action $Name" + ($entries ? ": $($entries -join ', ')" : ''))) { return }
 
     if ($index -ge 0 -and $place) { $layout.Groups.RemoveAt($index) }
-    if ($index -lt 0 -or $place) { $layout.Groups.Insert((Get-PathGroupIndex $layout $Before $After), $group) }
+    if ($index -lt 0 -or $place) { $layout.Groups.Insert((Get-PathGroupIndex -Layout $layout -Before $Before -After $After), $group) }
     if ($null -ne $entries) {
         $group.Entries.Clear()
         foreach ($entry in $entries) {
@@ -609,14 +609,14 @@ function Move-PathGroup {
     $layout = Get-PathLayout (Get-PathState $Variable)
     $index = Find-PathGroup $layout $Name
     if ($index -lt 0) {
-        Stop-PathCommand $PSCmdlet ([Management.Automation.ItemNotFoundException]::new("${Variable}: no group named '$Name'")) 'PathGroupNotFound' ObjectNotFound $Name
+        Stop-PathCommand -Cmdlet $PSCmdlet -Exception ([Management.Automation.ItemNotFoundException]::new("${Variable}: no group named '$Name'")) -Id 'PathGroupNotFound' -Category ObjectNotFound -Target $Name
     }
-    Assert-PathGroupAnchor $PSCmdlet $layout $Name ($Before ? $Before : $After)
+    Assert-PathGroupAnchor -Cmdlet $PSCmdlet -Layout $layout -Name $Name -Anchor ($Before ? $Before : $After)
     $where = $Before ? "before $Before" : "after $After"
     if (-not $PSCmdlet.ShouldProcess($Variable, "Move group $Name $where")) { return }
     $group = $layout.Groups[$index]
     $layout.Groups.RemoveAt($index)
-    $layout.Groups.Insert((Get-PathGroupIndex $layout $Before $After), $group)
+    $layout.Groups.Insert((Get-PathGroupIndex -Layout $layout -Before $Before -After $After), $group)
     Save-PathLayout $layout $PSCmdlet
     if ($PassThru) {
         $keys = New-KeySet
