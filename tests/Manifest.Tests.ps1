@@ -35,12 +35,13 @@ Describe 'Hearth manifest' -Tag Unit {
         $subscribers = @(Get-EventSubscriber).Count
         $shellLevel = $env:SHLVL
         $path = $env:PATH
+        $drives = @(Get-PSDrive).Name
         Import-Module $script:ManifestPath -Force
         try {
             $after = @(Get-ChildItem Function:, Alias:, Variable: | ForEach-Object { "$($_.PSDrive):$($_.Name)" })
             $added = $after | Where-Object {
                 $_ -notin $before -and $_ -notin $exports -and
-                $_ -notmatch '^Variable:(_|\?|\^|\$|args|input|PSItem|this|LASTEXITCODE|before|after|exports|locationAction|readLine|subscribers|shellLevel|path)$'
+                $_ -notmatch '^Variable:(_|\?|\^|\$|args|input|PSItem|this|LASTEXITCODE|before|after|exports|locationAction|readLine|subscribers|shellLevel|path|drives)$'
             }
             $added | Should -BeNullOrEmpty
             [object]::ReferenceEquals($ExecutionContext.InvokeCommand.LocationChangedAction, $locationAction) | Should -BeTrue
@@ -48,6 +49,7 @@ Describe 'Hearth manifest' -Tag Unit {
             @(Get-EventSubscriber).Count | Should -Be $subscribers
             $env:SHLVL | Should -Be $shellLevel
             $env:PATH | Should -BeExactly $path
+            @(Get-PSDrive).Name | Should -Be $drives
         } finally {
             Remove-Module Hearth -Force -ErrorAction Ignore
         }

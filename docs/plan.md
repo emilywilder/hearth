@@ -36,7 +36,7 @@ The order goes from fewest dependencies to most, and each feature is useful on i
     order, with built-in `Added` (changes by other tools, with a warning) and `Default`;
     duplicates removed by the platform's comparison rules; add/remove/move entries and groups;
     missing directories reported; `-WhatIf`.
-1.4 **Named directories**: short names for directories that are also drives (`cd src:\x`), and
+1.4 **Named directories** (done 2026-12-15): short names for directories that are also drives (`cd src:\x`), and
     the short form of a path (`~`, `name:`) used by the prompt and the directory stack.
     Spec: `specs/DirectoryStack.md`.
 1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;
