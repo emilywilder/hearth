@@ -64,6 +64,14 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2, SLSA build provenance by default
         with:
           subject-path: ${{ steps.build.outputs.nupkg }}
+      # The same check a user runs on a package from the Gallery, so a broken attestation stops
+      # the release before anything is uploaded.
+      - name: Verify the attestation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUPKG: ${{ steps.build.outputs.nupkg }}
+        run: gh attestation verify $env:NUPKG --repo $env:GITHUB_REPOSITORY
       - name: Load the API key from 1Password
         id: op
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2

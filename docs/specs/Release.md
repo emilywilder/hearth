@@ -105,6 +105,7 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
    - run `Build-Package.ps1 -Nupkg`;
    - attest the `.nupkg` (`actions/attest@v4`, SLSA build provenance; the job gets `id-token`,
      `attestations` and `artifact-metadata: write`);
+   - verify that attestation with `gh attestation verify`, the check a user runs;
    - load the API key from 1Password (`1password/load-secrets-action`, see "API key");
    - `Publish-PSResource -NupkgPath <that file> -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
 
