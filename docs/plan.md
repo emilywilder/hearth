@@ -39,8 +39,10 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 1.4 **Named directories** (done 2026-12-15): short names for directories that are also drives (`cd src:\x`), and
     the short form of a path (`~`, `name:`) used by the prompt and the directory stack.
     Spec: `specs/DirectoryStack.md`.
-1.5 **Prompt**: format language and its expansion, enable/disable, right prompt, exit status;
-    uses named directories for path display, and calls `Invoke-ShellEvent Prompting`.
+1.5 **Prompt**: the prompt as scriptblocks with a context object and a style helper
+    (`Format-PromptText`), enable/disable, right prompt; a status object for the last line, built
+    at Prompting (changes Hooks' Prompting argument); uses named directories for path display.
+    Spec: `specs/Prompt.md`.
 1.6 **Directory stack**: recorded at each prompt through the Prompting event, so built-in `cd`
     and `Set-Location` both work; no duplicates; indexed get/jump. After Prompt, which makes
     Prompting fire. Spec: `specs/DirectoryStack.md`.
@@ -68,6 +70,12 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 The dotfiles could switch one feature at a time as each one is ready, instead of all at once
 after phase 2. That gives earlier real-world use. Suggestion: do that, starting with Paths
 and Startup.
+
+## Later: prompt layouts and themes
+
+Layouts saved as `.ps1` files (they hold code), with import, export and switching by name; colour
+themes as JSON, which a layout names and `Format-PromptText -Style` uses. See
+`specs/Prompt.md`, "Not included".
 
 ## Later, optional: experimental repo
 
