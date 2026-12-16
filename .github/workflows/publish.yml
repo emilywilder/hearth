@@ -13,12 +13,21 @@ on:
 permissions:
   contents: read
 
+# One release at a time, and a running release is never cancelled: a second tag waits. (GitHub
+# keeps only one waiting run per group, so a third tag pushed meanwhile replaces the second.)
+# Not `${{ github.workflow }}-…`: the called test.yml inherits that name, and its own concurrency
+# group would then be this one, so the two runs would wait on each other.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   test:
     # zizmor suggests the newer `$/` form; actionlint 1.7 rejects it, so `./` stays for now.
     uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
 
   publish:
+    name: publish to the PowerShell Gallery
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10   # counted from the approval, not while it waits for one
@@ -29,7 +38,7 @@ jobs:
       contents: read
       id-token: write       # to sign the attestation
       attestations: write   # to store it
-      artifact-metadata: write
+      artifact-metadata: write   # attest v4 records the attested file as an artifact
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,6 +111,7 @@ jobs:
   # After the Gallery has the package: a GitHub release with the same .nupkg and its SHA-256.
   # A job of its own, so the write token never shares a job with the 1Password token.
   github-release:
+    name: GitHub release
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
