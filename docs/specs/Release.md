@@ -108,6 +108,11 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
    - verify that attestation with `gh attestation verify`, the check a user runs;
    - load the API key from 1Password (`1password/load-secrets-action`, see "API key");
    - `Publish-PSResource -NupkgPath <that file> -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
+3. **GitHub release job** (added 2026-12-16), after the Gallery has the package. It gets the
+   same `.nupkg` from the publish job as an artifact, verifies its attestation again, writes
+   `<nupkg>.sha256`, and creates a release for the tag with both files. Its notes are generated
+   by GitHub, with a link to `CHANGELOG.md` at the top. A tag with a `-` makes a prerelease. It
+   is a job of its own so the `contents: write` token never runs next to the 1Password token.
 
 ### Attestation (added 2026-12-16)
 
@@ -169,7 +174,6 @@ without `-Prerelease` doesn't find it. So: prereleases until 0.1.0.
 
 ## Not included
 
-- GitHub Releases (the changelog and the tag are enough for now).
 - Authenticode signing. The attestation covers where the package came from; signing the files
   would add a check at import time, and needs a certificate.
 - Automatic version bumps or changelog generation.
