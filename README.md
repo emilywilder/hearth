@@ -20,6 +20,14 @@ Install-PSResource Hearth -Prerelease
 
 `Get-Help about_Hearth` gives an overview; every command has `Get-Help <command> -Full`.
 
+Every package on the Gallery has a build provenance attestation from this repository's
+release workflow. To check one:
+
+```powershell
+Save-PSResource Hearth -Prerelease -AsNupkg -Path .
+gh attestation verify ./Hearth.0.1.0-preview1.nupkg --repo emilywilder/hearth
+```
+
 ## A minimal profile
 
 Put this in `$PROFILE.CurrentUserAllHosts`:

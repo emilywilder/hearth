@@ -85,7 +85,9 @@ The manifest's `ReleaseNotes` points to the file, so it isn't copied there.
 
 - the contents of `src/Hearth/` plus `LICENSE`;
 - `Test-ModuleManifest` is run on the result;
-- `-WhatIf` is passed through.
+- `-WhatIf` is passed through;
+- `-Nupkg` also packs it into `out/Hearth.<version>.nupkg` (`Compress-PSResource`,
+  PSResourceGet 1.1+). That is the file CI attests and uploads.
 
 `just package` runs it. `out/` is in `.gitignore`. In the manifest, `ProjectUri` and
 `LicenseUri` are filled in with the GitHub URLs (decision 2).
@@ -98,8 +100,25 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
    three-OS test matrix must pass.
 2. **Publish job** (ubuntu, GitHub environment `release`):
    - check the tag against the manifest;
-   - run `Build-Package.ps1`;
-   - `Publish-PSResource -Path out/Hearth -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
+   - run `Build-Package.ps1 -Nupkg`;
+   - attest the `.nupkg` (`actions/attest@v4`, SLSA build provenance; the job gets `id-token`,
+     `attestations` and `artifact-metadata: write`);
+   - `Publish-PSResource -NupkgPath <that file> -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
+
+### Attestation (added 2026-12-16)
+
+Every published package has a build provenance attestation: a signed statement, kept by GitHub,
+that this `.nupkg` was built by `publish.yml` in `emilywilder/hearth` from a given commit and tag.
+The file that is attested is the file that is uploaded (`-NupkgPath`), so a package downloaded
+from the Gallery can be checked:
+
+```powershell
+Save-PSResource Hearth -Prerelease -AsNupkg -Path .
+gh attestation verify ./Hearth.0.1.0-preview1.nupkg --repo emilywilder/hearth
+```
+
+This holds only if the Gallery serves the uploaded bytes unchanged. A local file repository does;
+the Gallery is checked once, after the first publish.
 
 The API key is a secret of the `release` environment, set up by you:
 
@@ -126,13 +145,15 @@ without `-Prerelease` doesn't find it. So: prereleases until 0.1.0.
   - `Prerelease` holds only letters and digits;
   - `ProjectUri` and `LicenseUri` are set.
 - **`Build-Package.ps1` gets a test** (`Integration`): it builds into a TestDrive folder, and
-  the result has `LICENSE`, passes `Test-ModuleManifest`, and imports in a fresh pwsh.
+  the result has `LICENSE`, passes `Test-ModuleManifest`, and imports in a fresh pwsh. With
+  `-Nupkg`, the file published to a local repository and saved back has the same hash.
 - **The publish workflow itself** is checked by the first release.
 
 ## Not included
 
 - GitHub Releases (the changelog and the tag are enough for now).
-- Authenticode signing.
+- Authenticode signing. The attestation covers where the package came from; signing the files
+  would add a check at import time, and needs a certificate.
 - Automatic version bumps or changelog generation.
 - External help (platyPS/MAML). Comment-based help is enough while there is one language.
 

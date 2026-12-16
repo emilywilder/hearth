@@ -46,6 +46,27 @@ Describe 'Build-Package.ps1' -Tag Integration {
         Join-Path $out Hearth | Should -Not -Exist
     }
 
+    It 'packs a .nupkg with -Nupkg that installs from a repository' {
+        $out = Join-Path $TestDrive packed
+        $package = & $script:Script -OutputPath $out -Nupkg
+        $package.Name | Should -Be "Hearth.$($script:Version).nupkg"
+        $package.Directory.FullName | Should -Be $out
+
+        # the same file goes in and comes out, so its attestation holds for the download
+        $feed = New-Item -ItemType Directory (Join-Path $TestDrive feed)
+        $download = New-Item -ItemType Directory (Join-Path $TestDrive download)
+        $name = "HearthBuildTest$PID"
+        Register-PSResourceRepository -Name $name -Uri $feed.FullName -Trusted
+        try {
+            Publish-PSResource -NupkgPath $package.FullName -Repository $name
+            Save-PSResource Hearth -Repository $name -Prerelease -AsNupkg -Path $download.FullName -TrustRepository
+        } finally {
+            Unregister-PSResourceRepository -Name $name
+        }
+        $saved = Get-ChildItem $download.FullName -Filter *.nupkg
+        (Get-FileHash $saved.FullName).Hash | Should -Be (Get-FileHash $package.FullName).Hash
+    }
+
     It 'builds nothing with -WhatIf' {
         $out = Join-Path $TestDrive whatif
         & $script:Script -OutputPath $out -WhatIf

@@ -32,6 +32,7 @@ First preview.
 - **Repository info:** the git repository's state as an object, with counts of changes
   (`Get-Repository`).
 - `about_Hearth` help topic.
+- Build provenance attestation for the published package (`gh attestation verify`).
 
 [Unreleased]: https://github.com/emilywilder/hearth/compare/v0.1.0-preview1...HEAD
 [0.1.0-preview1]: https://github.com/emilywilder/hearth/releases/tag/v0.1.0-preview1

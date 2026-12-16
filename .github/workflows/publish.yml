@@ -2,6 +2,8 @@ name: publish
 
 # A pushed tag v<version> publishes that version to the PowerShell Gallery, after the tests pass
 # on all three systems. The tag must match the manifest's version (Build-Package.ps1 -Version).
+# The .nupkg gets a build provenance attestation, and that same file is uploaded, so
+# `gh attestation verify <nupkg> --repo emilywilder/hearth` checks a package from the Gallery.
 on:
   push:
     tags: ['v*']
@@ -14,13 +16,32 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
+      id-token: write       # to sign the attestation
+      attestations: write   # to store it
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
-      - name: Build the package
+      - name: Get PSResourceGet 1.1+ (Compress-PSResource, -NupkgPath)
         shell: pwsh
-        run: ./build/Build-Package.ps1 -Version $env:GITHUB_REF_NAME.Substring(1)
+        run: |
+          if (-not (Get-Command Compress-PSResource -ErrorAction Ignore)) {
+              Install-PSResource Microsoft.PowerShell.PSResourceGet -Version '[1.1.0,)' -Scope CurrentUser -TrustRepository
+          }
+      - name: Build the package
+        id: build
+        shell: pwsh
+        run: |
+          $package = ./build/Build-Package.ps1 -Version $env:GITHUB_REF_NAME.Substring(1) -Nupkg
+          "nupkg=$($package.FullName)" >> $env:GITHUB_OUTPUT
+      - name: Attest the package
+        uses: actions/attest@v4   # SLSA build provenance by default
+        with:
+          subject-path: ${{ steps.build.outputs.nupkg }}
       - name: Publish to the PowerShell Gallery
         shell: pwsh
         env:
+          NUPKG: ${{ steps.build.outputs.nupkg }}
           PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
-        run: Publish-PSResource -Path out/Hearth -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY
+        run: Publish-PSResource -NupkgPath $env:NUPKG -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY
