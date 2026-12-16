@@ -54,7 +54,7 @@ does the plumbing:
 | `ShellLevel` | `$env:SHLVL` as a number (Startup counts it), 0 when unset |
 | `NestedPromptLevel` | `$NestedPromptLevel`: 1 or more in a nested prompt or the debugger |
 
-VCS info (plan 1.7) isn't part of it: the block calls `Get-VcsInfo` when it wants it.
+Repository info (plan 1.7) isn't part of it: the block calls `Get-Repository` when it wants it.
 
 ### The status of the last line: Hearth.CommandStatus
 
@@ -264,9 +264,9 @@ Enable-Prompt -Right {
 #   ~\src\hearth ⎇  main                                        ↳ 1 ↓2
 #   ● emily@host %
 Enable-Prompt -Name dotfiles -Left {
-    $vcs = Get-VcsInfo                                # plan 1.7
+    $repo = Get-Repository                            # plan 1.7
     Format-PromptText $_.ShortPath -Foreground Green -Bold
-    if ($vcs) { ' '; Format-PromptText "⎇  $($vcs.Branch)" -Foreground Cyan -Bold }
+    if ($repo) { ' '; Format-PromptText "⎇  $repo" -Foreground Cyan -Bold }
     "`n"
     Format-PromptText '● ' -Foreground ($_.Status.Succeeded ? 'Green' : 'Red') -Bold
     Format-PromptText "$($_.UserName)@$($_.HostName) $($_.Elevated ? '#' : '%') " -Foreground White -Bold
