@@ -4,8 +4,8 @@ Status: approved 2026-12-16. CI step and workflow checks added 2026-12-16.
 
 ## Goal
 
-Check the code with PSScriptAnalyzer: by hand with `just lint`, and in CI as the `lint` job of
-`test.yml`.
+Check the code with PSScriptAnalyzer: by hand with `just lint`, and in CI in the workflow
+`lint.yml`.
 
 ## What runs
 
@@ -32,19 +32,21 @@ Check the code with PSScriptAnalyzer: by hand with `just lint`, and in CI as the
 
 ## CI
 
-A `lint` job in `test.yml`, beside the Pester matrix:
+The workflow `lint.yml` (its own file since 2026-12-16; before that a job in `test.yml`), on the
+same triggers as `test.yml`. Its `code` job:
 
 - ubuntu only: PSScriptAnalyzer gives the same findings on every system;
 - installs PSScriptAnalyzer `[1.25.0,2.0.0)` (fixes within 1.x; a new major version waits for a
   deliberate update), then runs `./build/Invoke-Lint.ps1 -CI`;
-- same hardening as the other jobs: pinned checkout without saved credentials, a time limit
-  (10 minutes).
+- same hardening as the other jobs: pinned checkout without saved credentials, only
+  `contents: read`, a time limit (10 minutes).
 
-`publish.yml` calls `test.yml`, so a release also needs a clean lint.
+`publish.yml` calls `lint.yml`, so a release also needs a clean lint.
 
 ## Workflow files (added 2026-12-16)
 
-The same `lint` job also checks `.github/` (the workflows and `dependabot.yml`):
+The `workflows` job of `lint.yml` checks `.github/` (the workflows and `dependabot.yml`). It is
+a job of its own, apart from `code`: its tools come from PyPI, and only zizmor gets the token.
 
 - **actionlint** (`actionlint-py` 1.7.12.25): syntax, expressions, shell scripts in `run:`.
 - **zizmor** (1.33.1): security problems, such as template injection, unpinned actions or tools,
@@ -52,7 +54,7 @@ The same `lint` job also checks `.github/` (the workflows and `dependabot.yml`):
   read-only `github.token` for its online checks (known-vulnerable action versions) and writes
   annotations (`--format=github`).
 - Both are pinned and run with `pipx run`. A new version is a deliberate update, in the workflow
-  and the justfile together. Each step runs even if the one before failed, so one run shows all
+  and the justfile together. zizmor runs even if actionlint failed, so one run shows all
   findings.
 - **By hand:** `just lint-workflows` runs the same versions with `uvx` (needs uv). zizmor runs
   `--offline` there, because it would need a GitHub token.

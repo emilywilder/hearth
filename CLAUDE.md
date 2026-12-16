@@ -16,12 +16,16 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `build/Build-Package.ps1`: builds `out/Hearth` (module + LICENSE), the folder that is published.
 - `build/Invoke-Lint.ps1`: PSScriptAnalyzer 1.25+ over `src`, `tests`, `build`, with
   `PSScriptAnalyzerSettings.psd1`.
-- `.github/workflows/test.yml`: lint (ubuntu) and Pester on Windows, Linux, macOS, plus
-  ubuntu with pwsh 7.4 (the minimum; pinned version and hash, updated by hand). `publish.yml`: on a `v*` tag,
-  runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `psgallery`;
+- `.github/workflows/lint.yml`: PSScriptAnalyzer, and actionlint + zizmor on `.github/` (ubuntu).
+  `test.yml`: Pester on Windows, Linux, macOS, plus ubuntu with pwsh 7.4 (the minimum; pinned
+  version and hash, updated by hand). `publish.yml`: on a `v*` tag, calls both, then three jobs
+  that each hold one kind of access: `build` (builds and attests the `.nupkg`, no secrets),
+  `publish` (environment `psgallery`, no checkout: verifies and uploads that file to PSGallery;
   the API key comes from 1Password: the environment's variable `PSGALLERY_API_KEY_REF` holds its
-  `op://` reference, and its secret `OP_SERVICE_ACCOUNT_TOKEN` the service account token), then
-  creates a GitHub release with the same `.nupkg` and its SHA-256.
+  `op://` reference, and its secret `OP_SERVICE_ACCOUNT_TOKEN` the service account token), and
+  `github-release` (`contents: write`: a release with the same `.nupkg` and its SHA-256).
+- Workflows: `permissions: {}` at the top, each job asks for its own. A concurrency group in a
+  workflow that `publish.yml` calls starts with a fixed name, not `github.workflow` (inherited).
 - `.github/dependabot.yml`: weekly, grouped updates of the workflow actions. Every action is
   pinned to a commit SHA with its version in a comment.
 

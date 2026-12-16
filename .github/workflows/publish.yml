@@ -1,66 +1,58 @@
 name: publish
 
-# A pushed tag v<version> publishes that version to the PowerShell Gallery, after the tests pass
-# on all three systems. The tag must match the manifest's version (Build-Package.ps1 -Version).
-# The .nupkg gets a build provenance attestation, and that same file is uploaded, so
+# A pushed tag v<version> publishes that version to the PowerShell Gallery, after lint and the
+# tests pass. The tag must match the manifest's version (Build-Package.ps1 -Version). The .nupkg
+# gets a build provenance attestation, and that same file is uploaded, so
 # `gh attestation verify <nupkg> --repo emilywilder/hearth` checks a package from the Gallery.
+#
+# Each job holds only what it needs, and no job holds two of these:
+#   build           checkout, installs from the Gallery, the attestation (id-token)  no secrets
+#   publish         the 1Password token and the Gallery key (psgallery environment)  no checkout
+#   github-release  contents: write                                                  no secrets
+# The package moves between them as the artifact `nupkg`, and each job that takes it verifies its
+# attestation first.
 on:
   push:
     tags: ['v*']
 
-# Every action is pinned to a commit (Dependabot updates the pins). The default token is
-# read-only; publish asks for more below.
-permissions:
-  contents: read
+# Every action is pinned to a commit (Dependabot updates the pins). No permissions unless a job
+# asks for them.
+permissions: {}
 
 # One release at a time, and a running release is never cancelled: a second tag waits. (GitHub
 # keeps only one waiting run per group, so a third tag pushed meanwhile replaces the second.)
-# Not `${{ github.workflow }}-…`: the called test.yml inherits that name, and its own concurrency
-# group would then be this one, so the two runs would wait on each other.
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  test:
-    # zizmor suggests the newer `$/` form; actionlint 1.7 rejects it, so `./` stays for now.
-    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
-
-  publish:
-    name: publish to the PowerShell Gallery
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10   # counted from the approval, not while it waits for one
-    environment:
-      name: psgallery
-      url: https://www.powershellgallery.com/packages/Hearth/${{ steps.build.outputs.version }}
+  # zizmor suggests the newer `$/` form; actionlint 1.7 rejects it, so `./` stays for now.
+  lint:
+    uses: ./.github/workflows/lint.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read
-      id-token: write       # to sign the attestation
-      attestations: write   # to store it
+  test:
+    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+
+  build:
+    name: build and attest
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read             # checkout
+      id-token: write            # to sign the attestation
+      attestations: write        # to store it
       artifact-metadata: write   # attest v4 records the attested file as an artifact
+    outputs:
+      version: ${{ steps.build.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # nothing here pushes; keep the token out of .git
-      # Before anything is built or attested, so a settings mistake leaves no attestation behind.
-      - name: Check the 1Password settings
-        shell: pwsh
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          PSGALLERY_API_KEY_REF: ${{ vars.PSGALLERY_API_KEY_REF }}
-        run: |
-          $ok = $true
-          if (-not $env:OP_SERVICE_ACCOUNT_TOKEN) {
-              '::error::The psgallery environment has no OP_SERVICE_ACCOUNT_TOKEN secret.'
-              $ok = $false
-          }
-          if ($env:PSGALLERY_API_KEY_REF -notlike 'op://*') {
-              '::error::The psgallery environment''s PSGALLERY_API_KEY_REF variable must be an op:// reference.'
-              $ok = $false
-          }
-          if (-not $ok) { exit 1 }
-      - name: Get PSResourceGet 1.1+ (Compress-PSResource, -NupkgPath)
+      - name: Get PSResourceGet 1.1+ (Compress-PSResource)
         shell: pwsh
         run: |
           if (-not (Get-Command Compress-PSResource -ErrorAction Ignore)) {
@@ -78,19 +70,71 @@ jobs:
         with:
           subject-path: ${{ steps.build.outputs.nupkg }}
       # The same check a user runs on a package from the Gallery, so a broken attestation stops
-      # the release before anything is uploaded.
+      # the release before it asks for approval.
       - name: Verify the attestation
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           NUPKG: ${{ steps.build.outputs.nupkg }}
         run: gh attestation verify $env:NUPKG --repo $env:GITHUB_REPOSITORY
-      - name: Keep the package for the GitHub release
+      - name: Keep the package for the next jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nupkg
           path: ${{ steps.build.outputs.nupkg }}
           if-no-files-found: error
+
+  # Runs no code from the repository and installs nothing: it takes the attested package, checks
+  # it again, and uploads it. A failed run can be re-run from here; the package stays the same.
+  publish:
+    name: publish to the PowerShell Gallery
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10   # counted from the approval, not while it waits for one
+    environment:
+      name: psgallery
+      url: https://www.powershellgallery.com/packages/Hearth/${{ needs.build.outputs.version }}
+    permissions:
+      contents: read       # gh attestation verify reads the repository
+      attestations: read   # to verify the package
+    steps:
+      - name: Check the 1Password settings and PSResourceGet
+        shell: pwsh
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          PSGALLERY_API_KEY_REF: ${{ vars.PSGALLERY_API_KEY_REF }}
+        run: |
+          $ok = $true
+          if (-not $env:OP_SERVICE_ACCOUNT_TOKEN) {
+              '::error::The psgallery environment has no OP_SERVICE_ACCOUNT_TOKEN secret.'
+              $ok = $false
+          }
+          if ($env:PSGALLERY_API_KEY_REF -notlike 'op://*') {
+              '::error::The psgallery environment''s PSGALLERY_API_KEY_REF variable must be an op:// reference.'
+              $ok = $false
+          }
+          # The runner's pwsh brings PSResourceGet; nothing is installed in the job that holds the key.
+          $publish = Get-Command Publish-PSResource -ErrorAction Ignore
+          if (-not ($publish -and $publish.Parameters.ContainsKey('NupkgPath'))) {
+              '::error::The runner''s PSResourceGet has no Publish-PSResource -NupkgPath (1.1+ needed).'
+              $ok = $false
+          }
+          if (-not $ok) { exit 1 }
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: out
+      - name: Verify the attestation
+        id: package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $nupkg = Get-ChildItem out/*.nupkg
+          gh attestation verify $nupkg.FullName --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "nupkg=$($nupkg.FullName)" >> $env:GITHUB_OUTPUT
       - name: Load the API key from 1Password
         id: op
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
@@ -104,12 +148,11 @@ jobs:
       - name: Publish to the PowerShell Gallery
         shell: pwsh
         env:
-          NUPKG: ${{ steps.build.outputs.nupkg }}
+          NUPKG: ${{ steps.package.outputs.nupkg }}
           PSGALLERY_API_KEY: ${{ steps.op.outputs.PSGALLERY_API_KEY }}
         run: Publish-PSResource -NupkgPath $env:NUPKG -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY
 
   # After the Gallery has the package: a GitHub release with the same .nupkg and its SHA-256.
-  # A job of its own, so the write token never shares a job with the 1Password token.
   github-release:
     name: GitHub release
     needs: publish

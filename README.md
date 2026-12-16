@@ -1,5 +1,6 @@
 # Hearth
 
+[![lint](https://github.com/emilywilder/hearth/actions/workflows/lint.yml/badge.svg)](https://github.com/emilywilder/hearth/actions/workflows/lint.yml)
 [![test](https://github.com/emilywilder/hearth/actions/workflows/test.yml/badge.svg)](https://github.com/emilywilder/hearth/actions/workflows/test.yml)
 
 Shell features PowerShell is missing, written for PowerShell 7.4+ on Windows, Linux and macOS:
