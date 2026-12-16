@@ -1,6 +1,6 @@
 # Spec: Linting
 
-Status: approved 2026-12-16. CI step added 2026-12-16.
+Status: approved 2026-12-16. CI step and workflow checks added 2026-12-16.
 
 ## Goal
 
@@ -41,6 +41,25 @@ A `lint` job in `test.yml`, beside the Pester matrix:
   (10 minutes).
 
 `publish.yml` calls `test.yml`, so a release also needs a clean lint.
+
+## Workflow files (added 2026-12-16)
+
+The same `lint` job also checks `.github/` (the workflows and `dependabot.yml`):
+
+- **actionlint** (`actionlint-py` 1.7.12.25): syntax, expressions, shell scripts in `run:`.
+- **zizmor** (1.33.1): security problems, such as template injection, unpinned actions or tools,
+  token permissions that are too broad, and a Dependabot without a cooldown. In CI it gets the
+  read-only `github.token` for its online checks (known-vulnerable action versions) and writes
+  annotations (`--format=github`).
+- Both are pinned and run with `pipx run`. A new version is a deliberate update, in the workflow
+  and the justfile together. Each step runs even if the one before failed, so one run shows all
+  findings.
+- **By hand:** `just lint-workflows` runs the same versions with `uvx` (needs uv). zizmor runs
+  `--offline` there, because it would need a GitHub token.
+- **Findings fixed when this was added:** `load-secrets-action` now pins the op CLI it installs
+  (`version: 2.43.0`, updated by hand), and Dependabot waits 7 days before proposing a new
+  version. One finding is ignored inline, with its reason: zizmor suggests `uses: $/…` for the
+  reusable test workflow, which actionlint 1.7 rejects.
 
 ## Rules
 

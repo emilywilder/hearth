@@ -32,6 +32,16 @@ jobs:
       - name: Lint
         shell: pwsh
         run: ./build/Invoke-Lint.ps1 -CI
+      # The workflow and Dependabot files: actionlint for mistakes, zizmor for security problems.
+      # Pinned like `just lint-workflows`. Each runs even if the step before it failed.
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        run: pipx run --spec actionlint-py==1.7.12.25 actionlint
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}   # read-only; for the online checks (known-bad action versions)
+        run: pipx run zizmor==1.33.1 --format=github .
 
   pester:
     strategy:

@@ -15,6 +15,11 @@ test *paths:
 lint *paths:
     ./build/Invoke-Lint.ps1 {{ if paths == "" { "" } else { "-Path " + replace(paths, " ", ",") } }}
 
+# Check the workflow and Dependabot files with actionlint and zizmor (needs uv). The versions
+# match the lint job in test.yml.
+lint-workflows:
+    uvx --from actionlint-py==1.7.12.25 actionlint; $actionlint = $LASTEXITCODE; uvx zizmor==1.33.1 --offline .; exit ($actionlint -bor $LASTEXITCODE)
+
 # Start a nested pwsh with Hearth from src/ imported and no profile.
 try:
     pwsh -NoLogo -NoProfile -NoExit -Command "Import-Module ./src/Hearth/Hearth.psd1 -Force"
