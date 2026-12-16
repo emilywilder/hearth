@@ -17,7 +17,8 @@ dependencies). `docs/plan.md` has the phases and open questions.
 - `.github/workflows/test.yml`: Pester on Windows, Linux, macOS. `publish.yml`: on a `v*` tag,
   runs the tests, attests the `.nupkg` and publishes that file to PSGallery (environment `release`;
   the API key comes from 1Password: the environment's variable `PSGALLERY_API_KEY_REF` holds its
-  `op://` reference, and its secret `OP_SERVICE_ACCOUNT_TOKEN` the service account token).
+  `op://` reference, and its secret `OP_SERVICE_ACCOUNT_TOKEN` the service account token), then
+  creates a GitHub release with the same `.nupkg` and its SHA-256.
 - `.github/dependabot.yml`: weekly, grouped updates of the workflow actions. Every action is
   pinned to a commit SHA with its version in a comment.
 

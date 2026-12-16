@@ -75,6 +75,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUPKG: ${{ steps.build.outputs.nupkg }}
         run: gh attestation verify $env:NUPKG --repo $env:GITHUB_REPOSITORY
+      - name: Keep the package for the GitHub release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nupkg
+          path: ${{ steps.build.outputs.nupkg }}
+          if-no-files-found: error
       - name: Load the API key from 1Password
         id: op
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
@@ -87,3 +93,40 @@ jobs:
           NUPKG: ${{ steps.build.outputs.nupkg }}
           PSGALLERY_API_KEY: ${{ steps.op.outputs.PSGALLERY_API_KEY }}
         run: Publish-PSResource -NupkgPath $env:NUPKG -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY
+
+  # After the Gallery has the package: a GitHub release with the same .nupkg and its SHA-256.
+  # A job of its own, so the write token never shares a job with the 1Password token.
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write       # to create the release
+      attestations: read    # to verify the package
+    steps:
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: out
+      - name: Verify the attestation and write the checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $nupkg = Get-ChildItem out/*.nupkg
+          gh attestation verify $nupkg.FullName --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash $nupkg.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($nupkg.Name)" | Set-Content "$($nupkg.FullName).sha256" -NoNewline
+      - name: Create the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $options = @('--verify-tag', '--title', $env:TAG, '--generate-notes',
+              '--notes', "Changes: [CHANGELOG.md](https://github.com/$env:GH_REPO/blob/$env:TAG/CHANGELOG.md)")
+          if ($env:TAG.Contains('-')) { $options += '--prerelease' }   # v0.1.0-preview1
+          gh release create $env:TAG (Get-ChildItem out/*).FullName @options

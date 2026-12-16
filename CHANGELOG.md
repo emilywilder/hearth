@@ -33,6 +33,7 @@ First preview.
   (`Get-Repository`).
 - `about_Hearth` help topic.
 - Build provenance attestation for the published package (`gh attestation verify`).
+- A GitHub release for each version, with the same `.nupkg` and its SHA-256.
 
 [Unreleased]: https://github.com/emilywilder/hearth/compare/v0.1.0-preview1...HEAD
 [0.1.0-preview1]: https://github.com/emilywilder/hearth/releases/tag/v0.1.0-preview1
