@@ -242,7 +242,7 @@ function Get-ShellStartup {
     [CmdletBinding()]
     [OutputType('Hearth.StartupFile')]
     param()
-    $script:LastRun
+    foreach ($file in $script:LastRun) { $file }
 }
 
 Export-ModuleMember -Function Invoke-ShellStartup, Get-ShellStartup, Test-InteractiveShell, Test-LoginShell
