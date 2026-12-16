@@ -1,0 +1,144 @@
+# Spec: 0.1 release
+
+Status: approved 2026-12-15. Plan phase 2 (2.1 and 2.2).
+
+Goal: someone who has never seen Hearth can install it from the PowerShell Gallery, read what it
+does, and set up each feature from the README and `Get-Help`. Publishing is one tag push.
+
+## 2.1 Formats, help, README
+
+### Formats and types: checked, little to do
+
+| Output | Today | Change |
+| --- | --- | --- |
+| `Hearth.ShellHook`, `ShellEventStatus`, `StartupFile`, `PathEntry`, `PathGroup`, `DirectoryStackEntry`, `NamedDirectory`, `Repository` | table views in `Hearth.format.ps1xml` | none |
+| `Hearth.PromptLayout` (`Get-Prompt`), `Hearth.PromptContext` (`Get-PromptContext`) | one object, shown as a list | none: a single object reads best as a list |
+| `Hearth.*EventArgs`, `Hearth.CommandStatus` | handler arguments, not command output | none |
+
+No `Hearth.types.ps1xml`. The only added members are two `ToString` methods (CommandStatus,
+Repository), set on each object where it is made. A types file would change the session's type
+data for these two methods alone.
+
+### Help
+
+Comment-based help stays (design rule 2). Gaps found:
+
+- **No description:** `Clear-DirectoryStack`, `Get-ShellHook`.
+- **Parameters with no text:** `Format-PromptText -Bold`, `-Italic`, `-Underline`, `-Reverse`.
+
+New:
+
+- **`about_Hearth`** (`src/Hearth/en-US/about_Hearth.help.txt`). What Hearth is, the rule that
+  importing changes nothing, one paragraph per feature naming its commands, and the minimal
+  profile from the README.
+- **A help test** in `tests/Manifest.Tests.ps1`, for every exported command:
+  - a synopsis;
+  - a description;
+  - at least one example;
+  - text for every parameter except the common ones, `-WhatIf` and `-Confirm`.
+
+  It also checks that `Get-Help about_Hearth` finds the topic.
+
+### README
+
+The "Status: nothing is usable yet" note and the "Planned features" list are replaced with:
+
+1. **Install:** `Install-PSResource Hearth -Prerelease`, then `Import-Module Hearth` in the
+   profile.
+2. **A minimal profile:** about 15 lines that switch on the prompt with repository info, the
+   directory stack, and a path group.
+3. **One section per feature:** what it does in two sentences, then a short example taken from
+   its spec. Each section links to `Get-Help <command>` and to the spec.
+4. Development, links to the design and the plan, and the licence (all as now).
+
+Every example is checked by hand in a fresh `pwsh -NoProfile` before the commit.
+
+### design.md
+
+The Repository info row says "with configurable formats". `specs/Repository.md` decided against
+format strings (decision 1), so the row changes to "as an object, which the prompt formats".
+
+## 2.2 Version, changelog, publishing
+
+### Version
+
+- **Versions:** SemVer 0.x. A new minor version may add features or break them, and a patch
+  release only fixes bugs.
+- **The first release:** `0.1.0-preview1`, i.e. `ModuleVersion = '0.1.0'` and
+  `Prerelease = 'preview1'`. Then `preview2` and so on, until `0.1.0` without a label.
+  - A PSGallery prerelease label may hold only letters and digits.
+- **Where it is set:** the manifest is the only place the version is written. The release tag
+  must be `v<ModuleVersion>[-<Prerelease>]`, and CI refuses a tag that doesn't match.
+
+### Changelog
+
+`CHANGELOG.md` in the Keep a Changelog format:
+
+- an `Unreleased` section at the top;
+- a `0.1.0-preview1` entry with one line per feature.
+
+The manifest's `ReleaseNotes` points to the file, so it isn't copied there.
+
+### Package
+
+`build/Build-Package.ps1` builds `out/Hearth/`:
+
+- the contents of `src/Hearth/` plus `LICENSE`;
+- `Test-ModuleManifest` is run on the result;
+- `-WhatIf` is passed through.
+
+`just package` runs it. `out/` is in `.gitignore`. In the manifest, `ProjectUri` and
+`LicenseUri` are filled in with the GitHub URLs (decision 2).
+
+### Publishing from CI
+
+The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
+
+1. **Tests:** `test.yml` gains `workflow_call`, and the publish workflow calls it, so the same
+   three-OS test matrix must pass.
+2. **Publish job** (ubuntu, GitHub environment `release`):
+   - check the tag against the manifest;
+   - run `Build-Package.ps1`;
+   - `Publish-PSResource -Path out/Hearth -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY`.
+
+The API key is a secret of the `release` environment, set up by you:
+
+1. **Create the key:** on powershellgallery.com, a key limited to "Push new packages and package
+   versions", glob `Hearth`.
+2. **Store it:** `gh secret set PSGALLERY_API_KEY --env release --repo emilywilder/hearth`.
+   gh asks for the value without showing it. It never goes through the chat.
+
+Release steps:
+1. Update the manifest version and the changelog.
+2. Commit with `chore(release): 🔖 0.1.0-preview1`.
+3. `git tag v0.1.0-preview1`.
+4. Push the commit and the tag.
+
+**"Unlisted at first":** the Gallery can't publish an unlisted package; unlisting is done by hand
+on the website after a publish. A prerelease gets the same effect: `Install-PSResource Hearth`
+without `-Prerelease` doesn't find it. So: prereleases until 0.1.0.
+
+## Tests
+
+- **`Manifest.Tests.ps1`:**
+  - the help test above;
+  - the version is `x.y.z`;
+  - `Prerelease` holds only letters and digits;
+  - `ProjectUri` and `LicenseUri` are set.
+- **`Build-Package.ps1` gets a test** (`Integration`): it builds into a TestDrive folder, and
+  the result has `LICENSE`, passes `Test-ModuleManifest`, and imports in a fresh pwsh.
+- **The publish workflow itself** is checked by the first release.
+
+## Not included
+
+- GitHub Releases (the changelog and the tag are enough for now).
+- Authenticode signing.
+- Automatic version bumps or changelog generation.
+- External help (platyPS/MAML). Comment-based help is enough while there is one language.
+
+## Decisions
+
+1. **Name:** `Hearth` is free on PSGallery (`Find-PSResource` found nothing, 2026-12-15).
+2. **Public:** the repository goes public just before the first publish, since a published
+   package is public anyway and `ProjectUri`/`LicenseUri` must lead somewhere.
+3. **Label:** `preview` (`preview1`, `preview2`, …), as PowerShell itself uses.

@@ -4,7 +4,7 @@ Goal and rules: `design.md`. Each phase ends in a working state with passing tes
 
 ## Settled (2026-12-15)
 
-- Name: Hearth. PowerShell 7.4+. Private until 0.1.
+- Name: Hearth. PowerShell 7.4+. Private until the first preview release.
 - New repo, started fresh. `feature/portZshPrompt` stays unmerged as reference material.
 - Dotfiles load the core from a checkout on `PSModulePath` during 0.x, then from PSGallery.
 - Path management is a core feature: ordered, named groups and no duplicates.
@@ -52,7 +52,10 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 ## Phase 2: 0.1 release
 
 2.1 Formats and types, help, README examples per feature.
-2.2 SemVer 0.x, changelog, PSGallery publishing from CI (unlisted or prerelease at first).
+2.2 SemVer 0.x, changelog, PSGallery publishing from CI (prereleases `0.1.0-previewN` at first;
+    the repository goes public just before the first publish).
+
+Spec: `specs/Release.md`.
 
 ## Phase 3: dotfiles move over (this repo)
 

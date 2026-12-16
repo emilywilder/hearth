@@ -14,7 +14,7 @@ Not a goal: running zsh scripts or syntax, zsh names, or matching zsh's behaviou
 ## Where things live
 
 - **This repo (Hearth)**: the core features. A single module `Hearth`, one nested module per
-  feature. Started fresh, not extracted from the dotfiles. Private until 0.1.
+  feature. Started fresh, not extracted from the dotfiles. Private until the first preview release.
 - **`feature/portZshPrompt`** in the dotfiles: the old compatibility port. Left unmerged and kept
   as reference material: what was learned about pwsh's extension points, edge cases and test
   techniques. Not copied as it is.
