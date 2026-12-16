@@ -99,6 +99,8 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
 1. **Tests:** `test.yml` gains `workflow_call`, and the publish workflow calls it, so the same
    three-OS test matrix must pass.
 2. **Publish job** (ubuntu, GitHub environment `release`):
+   - check that the 1Password secret and variable are set (see "API key"), before anything is
+     built or attested;
    - check the tag against the manifest;
    - run `Build-Package.ps1 -Nupkg`;
    - attest the `.nupkg` (`actions/attest@v4`, SLSA build provenance; the job gets `id-token`,
