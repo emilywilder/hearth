@@ -19,6 +19,7 @@ concurrency:
 jobs:
   # PSScriptAnalyzer gives the same findings on every system, so one is enough
   lint:
+    name: lint (PSScriptAnalyzer, actionlint, zizmor)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

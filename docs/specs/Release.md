@@ -116,6 +116,10 @@ The new workflow `.github/workflows/publish.yml` runs on a pushed `v*` tag:
    `<nupkg>.sha256`, and creates a release for the tag with both files. Its notes are generated
    by GitHub, with a link to `CHANGELOG.md` at the top. A tag with a `-` makes a prerelease. It
    is a job of its own so the `contents: write` token never runs next to the 1Password token.
+4. **One release at a time** (added 2026-12-16): the workflow's concurrency group `release`
+   queues a second tag behind a running release and never cancels one. The group name is
+   fixed: the called `test.yml` inherits `github.workflow`, so a `publish-<ref>` group would
+   clash with its own.
 
 ### Attestation (added 2026-12-16)
 
