@@ -45,7 +45,7 @@ jobs:
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          PSGALLERY_API_KEY: op://ci-hearth/PowerShell Gallery/credential
+          PSGALLERY_API_KEY: ${{ vars.PSGALLERY_API_KEY_REF }}   # an op:// reference
       - name: Publish to the PowerShell Gallery
         shell: pwsh
         env:

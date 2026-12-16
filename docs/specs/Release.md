@@ -128,8 +128,9 @@ service account that can read one vault. All of this is set up by you:
 
 1. **Create the key:** on powershellgallery.com, a key limited to "Push new packages and package
    versions", glob `Hearth`.
-2. **Store it in 1Password:** vault `ci-hearth`, item `PowerShell Gallery`, field `credential`
-   (`op://ci-hearth/PowerShell Gallery/credential`).
+2. **Store it in 1Password:** vault `ci-hearth`, item `PowerShell Gallery`, field `credential`.
+   The `release` environment's variable `PSGALLERY_API_KEY_REF` holds the reference
+   (`op://ci-hearth/PowerShell Gallery/credential`), so moving the item changes no code.
 3. **Service account:** read-only access to `ci-hearth` and nothing else. Its token is the secret
    `OP_SERVICE_ACCOUNT_TOKEN` of the `release` environment:
    `gh secret set OP_SERVICE_ACCOUNT_TOKEN --env release --repo emilywilder/hearth`.
