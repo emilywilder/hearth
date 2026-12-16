@@ -14,3 +14,7 @@ test *paths:
 # Start a nested pwsh with Hearth from src/ imported and no profile.
 try:
     pwsh -NoLogo -NoProfile -NoExit -Command "Import-Module ./src/Hearth/Hearth.psd1 -Force"
+
+# Build the package into out/Hearth, as CI publishes it.
+package:
+    ./build/Build-Package.ps1

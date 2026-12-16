@@ -1,6 +1,6 @@
 @{
     RootModule           = 'Hearth.psm1'
-    ModuleVersion        = '0.0.1'
+    ModuleVersion        = '0.1.0'
     GUID                 = '5ff2e6b3-1380-4b3b-b297-4e5d55128bca'
     Author               = 'Emily Wilder'
     Copyright            = '(c) 2026 Emily Wilder. MIT License.'
@@ -34,10 +34,11 @@
 
     PrivateData          = @{
         PSData = @{
-            Tags       = @('shell', 'prompt', 'hooks', 'path', 'profile', 'PSEdition_Core', 'Windows', 'Linux', 'MacOS')
-            LicenseUri = ''
-            ProjectUri = ''
-            Prerelease = 'alpha'
+            Tags         = @('shell', 'prompt', 'hooks', 'path', 'profile', 'PSEdition_Core', 'Windows', 'Linux', 'MacOS')
+            LicenseUri   = 'https://github.com/emilywilder/hearth/blob/main/LICENSE'
+            ProjectUri   = 'https://github.com/emilywilder/hearth'
+            ReleaseNotes = 'https://github.com/emilywilder/hearth/blob/main/CHANGELOG.md'
+            Prerelease   = 'preview1'
         }
     }
 }

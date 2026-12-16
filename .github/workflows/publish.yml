@@ -1,0 +1,26 @@
+name: publish
+
+# A pushed tag v<version> publishes that version to the PowerShell Gallery, after the tests pass
+# on all three systems. The tag must match the manifest's version (Build-Package.ps1 -Version).
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the package
+        shell: pwsh
+        run: ./build/Build-Package.ps1 -Version $env:GITHUB_REF_NAME.Substring(1)
+      - name: Publish to the PowerShell Gallery
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: Publish-PSResource -Path out/Hearth -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY
