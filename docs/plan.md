@@ -46,7 +46,8 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 1.6 **Directory stack** (done 2026-12-15): recorded at each prompt through the Prompting event, so built-in `cd`
     and `Set-Location` both work; no duplicates; indexed get/jump. After Prompt, which makes
     Prompting fire. Spec: `specs/DirectoryStack.md`.
-1.7 **VCS info**: a typed repository-state object, formats, git backend.
+1.7 **Repository info**: `Get-Repository`, a typed repository-state object, git backend, counts
+    of changes. Spec: `specs/Repository.md`.
 
 ## Phase 2: 0.1 release
 
@@ -61,7 +62,7 @@ The order goes from fewest dependencies to most, and each feature is useful on i
       Stop importing Directories/Print/Commands/Builtins.
     - `keybindings.ps1`: `bindkey` → `Set-PSReadLineKeyHandler`.
     - `profile.ps1`: `Get-/Set-ZshPath` → core Paths.
-    - `prompt.ps1`: zstyle + `Enable-ZshPrompt` → core Prompt and VCS info.
+    - `prompt.ps1`: zstyle + `Enable-ZshPrompt` → core Prompt and Repository info.
     - `env.ps1`, `profile.ps1`, `login.ps1`: core Startup.
     - `Emily.PowerShell.Aliases`: `Set-Alias` and functions, no Zsh.Alias.
 3.3 Remove the `Zsh.*` modules and their tests from `main`. Update README, CLAUDE.md and

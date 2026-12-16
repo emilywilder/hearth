@@ -15,7 +15,8 @@ Planned features:
 - **Paths**: PATH and other PATH-like variables as ordered, named groups, without duplicates
 - **Directory stack**: records every directory change, with indexed access and named directories
 - **Prompt**: a declarative, scriptable prompt with a right prompt and exit status
-- **VCS info**: repository state as an object, with configurable formats
+- **Repository info**: the git repository's state (branch, operation in progress, changes) as an
+  object
 
 Importing Hearth changes nothing in your session; each feature is switched on by its own
 command.

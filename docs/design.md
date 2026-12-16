@@ -33,14 +33,14 @@ Not a goal: running zsh scripts or syntax, zsh names, or matching zsh's behaviou
 | Paths | Manage PATH and any PATH-like variable (`PSModulePath`, …) as organized, ordered, named groups, with no duplicates (platform-aware comparison: case, trailing separators, normalization) |
 | Directory stack | A stack that records directory changes made by any command, with no duplicates, indexed access, and named directories (short names for long paths) |
 | Prompt | A declarative, in-process, scriptable prompt: an escape/format language, a right prompt, exit status |
-| VCS info | Repository state (branch, action, staged/unstaged changes) as an object, with configurable formats |
+| Repository info | Repository state (branch, action, staged/unstaged changes) as an object, with configurable formats |
 
 ## Rules
 
 1. **pwsh first.** Design each feature from what a pwsh user needs. When pwsh and zsh conventions
    disagree, pwsh wins. Using a zsh idea is fine; copying zsh for its own sake is not.
 2. **Cmdlet-style interface.** Advanced functions with `[CmdletBinding()]`, approved verbs,
-   plain singular nouns with no product prefix (`Register-ShellHook`, `Get-VcsInfo`), pipeline input where it makes sense, `-WhatIf` on
+   plain singular nouns with no product prefix (`Register-ShellHook`, `Get-Repository`), pipeline input where it makes sense, `-WhatIf` on
    commands that change state, typed objects as output (formatting in `.format.ps1xml`), and
    comment-based help on every export.
 3. **No zsh names in core.** Aliases such as `chpwd` or `vcs_info` belong to an experimental

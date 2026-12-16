@@ -1,7 +1,7 @@
 # Hearth
 
 PowerShell module: shell features pwsh is missing (hooks, startup phases, paths, directory
-stack, prompt, VCS info). pwsh 7.4+, Windows/Linux/macOS. Private until 0.1.
+stack, prompt, repository info). pwsh 7.4+, Windows/Linux/macOS. Private until 0.1.
 
 Read `docs/design.md` before any design or code work. It holds the goal and the rules
 (pwsh first, cmdlet-style interface, no zsh names, importing changes nothing, one-way
