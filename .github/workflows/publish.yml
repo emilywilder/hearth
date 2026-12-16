@@ -31,6 +31,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # nothing here pushes; keep the token out of .git
+      # Before anything is built or attested, so a settings mistake leaves no attestation behind.
+      - name: Check the 1Password settings
+        shell: pwsh
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          PSGALLERY_API_KEY_REF: ${{ vars.PSGALLERY_API_KEY_REF }}
+        run: |
+          $ok = $true
+          if (-not $env:OP_SERVICE_ACCOUNT_TOKEN) {
+              '::error::The release environment has no OP_SERVICE_ACCOUNT_TOKEN secret.'
+              $ok = $false
+          }
+          if ($env:PSGALLERY_API_KEY_REF -notlike 'op://*') {
+              '::error::The release environment''s PSGALLERY_API_KEY_REF variable must be an op:// reference.'
+              $ok = $false
+          }
+          if (-not $ok) { exit 1 }
       - name: Get PSResourceGet 1.1+ (Compress-PSResource, -NupkgPath)
         shell: pwsh
         run: |
