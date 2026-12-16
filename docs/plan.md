@@ -53,8 +53,9 @@ The order goes from fewest dependencies to most, and each feature is useful on i
 
 2.1 Formats and types, help, README examples per feature. (Done 2026-12-15.)
 2.2 SemVer 0.x, changelog, PSGallery publishing from CI (prereleases `0.1.0-previewN` at first;
-    the repository goes public just before the first publish). (Built 2026-12-15; the first
-    publish waits for the repository to go public and the API key.)
+    the repository goes public just before the first publish). (Built 2026-12-15. The
+    repository is public and the API key is in 1Password. First release: 0.1.0-preview1, tag
+    `v0.1.0-preview1`, 2026-12-16.)
 
 Spec: `specs/Release.md`.
 
