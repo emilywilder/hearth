@@ -7,43 +7,17 @@ on:
   workflow_call:
   workflow_dispatch:   # run by hand: gh workflow run test.yml -R emilywilder/hearth [--ref <branch>]
 
-permissions:
-  contents: read
+# No permissions unless a job asks for them.
+permissions: {}
 
-# A newer push to the same branch or pull request cancels the older run. A tag run (called from
-# publish.yml) is never cancelled.
+# A newer push to the same branch or pull request cancels the older run; a tag run (called from
+# publish.yml) never is. The group starts with a fixed name, not `${{ github.workflow }}`: in a
+# run called from publish.yml that is "publish", the same for lint.yml and test.yml.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: test-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  # PSScriptAnalyzer gives the same findings on every system, so one is enough
-  lint:
-    name: lint (PSScriptAnalyzer, actionlint, zizmor)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false   # nothing here pushes; keep the token out of .git
-      - name: Install PSScriptAnalyzer
-        shell: pwsh
-        # Fixes within 1.x, but a new major version waits for a deliberate update.
-        run: Install-PSResource PSScriptAnalyzer -Version '[1.25.0,2.0.0)' -Scope CurrentUser -TrustRepository
-      - name: Lint
-        shell: pwsh
-        run: ./build/Invoke-Lint.ps1 -CI
-      # The workflow and Dependabot files: actionlint for mistakes, zizmor for security problems.
-      # Pinned like `just lint-workflows`. Each runs even if the step before it failed.
-      - name: actionlint
-        if: ${{ !cancelled() }}
-        run: pipx run --spec actionlint-py==1.7.12.25 actionlint
-      - name: zizmor
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}   # read-only; for the online checks (known-bad action versions)
-        run: pipx run zizmor==1.33.1 --format=github .
-
   pester:
     strategy:
       fail-fast: false
@@ -61,6 +35,8 @@ jobs:
     name: pester (${{ matrix.os }}, pwsh ${{ matrix.pwsh }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    permissions:
+      contents: read   # checkout
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
